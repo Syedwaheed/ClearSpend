@@ -1,6 +1,7 @@
 package com.edu.clearspend.di
 
 import android.content.Context
+import com.edu.clearspend.BuildConfig
 import com.edu.core.domain.network.TokenProvider
 import com.edu.core.domain.storage.SecureDataStorage
 import com.edu.core.domain.storage.UserPreferencesStorage
@@ -49,7 +50,25 @@ import com.edu.feature.dashboard.domain.usecase.GetDashboardUseCase
 import com.edu.feature.dashboard.presentation.di.dashboardPresentationModule
 import com.edu.feature.dashboard.presentation.home.DashboardUiState
 import com.edu.feature.dashboard.presentation.mapper.DashboardContentUiMapper
+import com.edu.core.database.dao.SavedPayeeDao
+import com.edu.feature.payments.data.di.paymentsDataModule
+import com.edu.feature.payments.data.fake.FakePaymentsApi
+import com.edu.feature.payments.data.remote.BackendPaymentsApi
+import com.edu.feature.payments.data.remote.PaymentsApi
+import com.edu.feature.payments.domain.repository.ConfirmationOfPayee
+import com.edu.feature.payments.domain.repository.PaymentSimulator
+import com.edu.feature.payments.domain.repository.PaymentsRepository
+import com.edu.feature.payments.domain.repository.SavedPayeeRepository
+import com.edu.feature.payments.domain.usecase.ObservePaymentStatusUseCase
+import com.edu.feature.payments.domain.usecase.SubmitPaymentUseCase
+import com.edu.feature.payments.presentation.SendMoneyUiState
+import com.edu.feature.payments.presentation.di.paymentsPresentationModule
+import com.edu.feature.payments.presentation.mapper.FromAccountUiMapper
+import com.edu.feature.payments.presentation.mapper.PaymentFailureUiMapper
 import com.edu.feature.transactions.data.di.transactionsDataModule
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertSame
 import io.mockk.mockk
 import org.junit.After
 import org.junit.Assert.assertNotNull
@@ -149,5 +168,67 @@ class KoinGraphTest {
         assertNotNull(koin.get<AccountDetailUiMapper>())
         assertNotNull(koin.get<DashboardUiState>())
         assertNotNull(koin.get<AccountsUiState>())
+    }
+
+    @Test
+    fun `Should resolve the payments graph with the API the build config selects`() {
+        val koin = startKoin {
+            allowOverride(true)
+            androidContext(mockk<Context>(relaxed = true))
+            modules(
+                appModule,
+                networkModule,
+                coreUiModule,
+                authDataModule,
+                accountsDataModule,
+                transactionsDataModule,
+                paymentsDataModule,
+                paymentsPresentationModule,
+                module {
+                    single<SecureDataStorage> { mockk(relaxed = true) }
+                    single<UserPreferencesStorage> { mockk(relaxed = true) }
+                    single<SyncStatusStorage> { mockk(relaxed = true) }
+                    single<AccountDao> { mockk(relaxed = true) }
+                    single<BalanceDao> { mockk(relaxed = true) }
+                    single<CardDao> { mockk(relaxed = true) }
+                    single<CardBalanceDao> { mockk(relaxed = true) }
+                    single<TransactionDao> { mockk(relaxed = true) }
+                    single<SavedPayeeDao> { mockk(relaxed = true) }
+                },
+            )
+        }.koin
+
+        // Which API is bound depends on whether local.properties has BACKEND_API_KEY, so expect
+        // whatever the build config selects: the fake without a key, the backend API with one.
+        val expectsFake = useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)
+        val expectedApi: PaymentsApi = if (expectsFake) koin.get<FakePaymentsApi>() else koin.get<BackendPaymentsApi>()
+        assertSame(expectedApi, koin.get<PaymentsApi>())
+        assertEquals(expectsFake, koin.get<PaymentSimulator>().isAvailable)
+        assertNotNull(koin.get<ConfirmationOfPayee>())
+        assertNotNull(koin.get<PaymentsRepository>())
+        assertNotNull(koin.get<SavedPayeeRepository>())
+        assertNotNull(koin.get<SubmitPaymentUseCase>())
+        assertNotNull(koin.get<ObservePaymentStatusUseCase>())
+        assertNotNull(koin.get<FromAccountUiMapper>())
+        assertNotNull(koin.get<PaymentFailureUiMapper>())
+        assertNotNull(koin.get<SendMoneyUiState>())
+    }
+
+    @Test
+    fun `Should use the fake payments only in a debug build without a backend API key`() {
+        assertEquals(
+            listOf(true, false, false, false),
+            listOf(
+                useFakePayments(isDebug = true, apiKey = ""),
+                useFakePayments(isDebug = true, apiKey = "key"),
+                useFakePayments(isDebug = false, apiKey = ""),
+                useFakePayments(isDebug = false, apiKey = "key"),
+            ),
+        )
+    }
+
+    @Test
+    fun `Should treat a blank API key as missing`() {
+        assertTrue(useFakePayments(isDebug = true, apiKey = "   "))
     }
 }

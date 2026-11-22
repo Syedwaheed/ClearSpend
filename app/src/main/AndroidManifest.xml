@@ -50,6 +50,25 @@
                     android:scheme="clearspend" />
             </intent-filter>
         </activity>
+
+        <!--
+          TrueLayer payments SDK: the bank returns here (clearspend://payment-result) after the
+          user approves a payment. Register this redirect URI in TrueLayer Console as well.
+        -->
+        <activity
+            android:name="com.truelayer.payments.ui.screens.processor.ProcessorActivity"
+            android:exported="true"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="payment-result"
+                    android:scheme="clearspend" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

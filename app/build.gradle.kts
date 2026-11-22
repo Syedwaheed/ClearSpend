@@ -10,6 +10,11 @@ plugins {
 android {
     namespace = "com.edu.clearspend"
 
+    packaging {
+        // The TrueLayer payments SDK's ui and core AARs both ship this licence file.
+        resources.pickFirsts += "META-INF/LICENSE-MIT"
+    }
+
 
 }
 

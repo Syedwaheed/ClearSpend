@@ -30,6 +30,7 @@ import com.edu.feature.auth.presentation.connecting.AuthRedirectParams
 import com.edu.feature.auth.presentation.connecting.ConnectingScreen
 import com.edu.feature.auth.presentation.onboarding.OnboardingScreen
 import com.edu.feature.dashboard.presentation.home.DashboardScreen
+import com.edu.feature.payments.presentation.SendMoneyScreen
 import com.edu.feature.transactions.presentation.detail.TransactionDetailScreen
 import com.edu.feature.transactions.presentation.list.TransactionsScreen
 
@@ -169,7 +170,12 @@ fun ClearSpendNavHost(
                     CardScreen(onNavigateBack = goBack, onNavigateToConnectBank = toConnectBank)
                 }
                 entry<Route.SendMoney>(metadata = BottomSheetSceneStrategy.bottomSheet()) {
-                    PlaceholderScreen("Send money", "Built in Phase 5.")
+                    SendMoneyScreen(
+                        onClose = goBack,
+                        onNavigateToTransactions = { switchTab(Route.Transactions) },
+                        onNavigateToHome = { switchTab(Route.Dashboard) },
+                        onNavigateToConnectBank = toConnectBank,
+                    )
                 }
 
                 // --- Transactions (Phase 4) -------------------------------------------
