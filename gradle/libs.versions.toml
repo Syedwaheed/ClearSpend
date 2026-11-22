@@ -53,6 +53,9 @@ biometric = "1.1.0"
 youtubePlayer = "13.0.0"
 googleServicesVersion = "4.5.0"
 
+#TrueLayer payments SDK (Maven Central: com.truelayer.payments:ui)
+truelayerPayments = "4.1.6"
+
 #Project versions
 projectApplicationId = "com.edu.clearspend"
 projectVersionName = "1.0"
@@ -104,6 +107,9 @@ youtube-player = { group = "com.pierfrancescosoffritti.androidyoutubeplayer", na
 #Compose-Debug
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+
+#TrueLayer Android payments SDK (authorises a v3 payment with id + resource_token)
+truelayer-payments-ui = { group = "com.truelayer.payments", name = "ui", version.ref = "truelayerPayments" }
 
 #Google Fonts
 androidx-compose-ui-text-google-fonts = { group = "androidx.compose.ui", name = "ui-text-google-fonts" }

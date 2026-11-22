@@ -81,7 +81,7 @@ Fixed:
 | 2 — Auth + app shell | verified | `68f0184`, fix `4d8a0cd` | 226 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 1m55s) | feature:auth:domain/data/presentation + :app shell (Koin, Navigation3, deep link, biometric, splash). `4d8a0cd` fixes a core:network bypass the user caught in review — see "Fixes applied after Phase 2" below. |
 | 3 — Dashboard | verified | `7383b8a` | 603 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 2m51s) | Home, Accounts, Account Detail, Card + bottom nav. Pulled forward Phase 4's TransactionRepositoryImpl (Home/Account Detail need it). See Phase 3 section below. |
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
-| 5 — Send Money | todo | — | — | — |
+| 5 — Send Money | in-progress | branch `feature/send-money` (off up-to-date `main` at `d07361f`) | — | Screens 24-38 in feature:payments:presentation + payments domain/data. |
 | 6 — Analytics | todo | — | — | — |
 | 7 — Polish | todo | — | — | — |
 

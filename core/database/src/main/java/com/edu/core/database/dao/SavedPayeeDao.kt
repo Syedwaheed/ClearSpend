@@ -12,6 +12,9 @@ interface SavedPayeeDao {
     @Query("SELECT * FROM saved_payees ORDER BY createdAtEpochMillis DESC")
     fun observeSavedPayees(): Flow<List<SavedPayeeEntity>>
 
+    @Query("SELECT * FROM saved_payees WHERE sortCode = :sortCode AND accountNumber = :accountNumber LIMIT 1")
+    suspend fun findByBankDetails(sortCode: String, accountNumber: String): SavedPayeeEntity?
+
     @Insert
     suspend fun insert(savedPayee: SavedPayeeEntity): Long
 

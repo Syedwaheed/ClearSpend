@@ -72,10 +72,15 @@ fun buildHttpClient(
  * [BaseUrlKey]), so callers use the same shared [com.edu.core.network.ktorclient.constructRoute] /
  * [com.edu.core.network.ktorclient.safeCall] helpers instead of hand-building URLs.
  * Pass it with a trailing slash (e.g. `"https://auth.truelayer-sandbox.com/"`).
+ *
+ * [requestTimeoutMillis] / [connectTimeoutMillis] default to 15s; a caller whose host can be
+ * slow to wake (the sleeping-tier payments backend) passes a longer request timeout.
  */
 fun buildUnauthenticatedHttpClient(
     baseUrl: String,
     engine: HttpClientEngine = CIO.create(),
+    requestTimeoutMillis: Long = 15_000,
+    connectTimeoutMillis: Long = 15_000,
 ): HttpClient {
     val client = HttpClient(engine) {
         install(ContentNegotiation) {
@@ -87,7 +92,8 @@ fun buildUnauthenticatedHttpClient(
             )
         }
         install(HttpTimeout) {
-            requestTimeoutMillis = 15_000
+            this.requestTimeoutMillis = requestTimeoutMillis
+            this.connectTimeoutMillis = connectTimeoutMillis
         }
         expectSuccess = false
     }
