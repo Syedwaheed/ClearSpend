@@ -81,7 +81,7 @@ Fixed:
 | 2 — Auth + app shell | verified | `68f0184`, fix `4d8a0cd` | 226 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 1m55s) | feature:auth:domain/data/presentation + :app shell (Koin, Navigation3, deep link, biometric, splash). `4d8a0cd` fixes a core:network bypass the user caught in review — see "Fixes applied after Phase 2" below. |
 | 3 — Dashboard | verified | `7383b8a` | 603 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 2m51s) | Home, Accounts, Account Detail, Card + bottom nav. Pulled forward Phase 4's TransactionRepositoryImpl (Home/Account Detail need it). See Phase 3 section below. |
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
-| 5 — Send Money | verified | `5f87e89` + verification fixes on `feature/send-money` (pushed, PR pending) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
+| 5 — Send Money | verified | `5f87e89`, fixes `572ec34` on `feature/send-money` (pushed, PR pending) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
 | 6 — Analytics | todo | — | — | — |
 | 7 — Polish | todo | — | — | — |
 
@@ -317,6 +317,9 @@ record, so this session ran the VERIFY and FIX steps on it.
   edit: `BUILD SUCCESSFUL in 5m 19s`, 1641 actionable tasks, JUnit XML
   `tests=1088 skipped=0 failures=0 errors=0`. These ran with the local,
   uncommitted Gradle 9.8.0 wrapper (the repo pins 9.6.1).
+- **Clean checkout of `572ec34` with the committed Gradle 9.6.1 wrapper** (no
+  `local.properties`): `./gradlew build test` → `BUILD SUCCESSFUL in 2m 29s`,
+  1641 actionable tasks executed.
 - **Instrumented (headless emulator):** `OK (22 tests)`, 70s. An earlier run on
   an overloaded host took 1019s and failed `s33_executing` with "Failed waiting
   for PixelCopy!"; it passed on a fresh emulator with no code change.
