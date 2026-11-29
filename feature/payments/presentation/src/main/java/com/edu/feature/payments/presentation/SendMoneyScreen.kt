@@ -82,7 +82,8 @@ fun SendMoneyScreen(
                     putExtra(Intent.EXTRA_SUBJECT, supportSubject)
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
-                runCatching { context.startActivity(Intent.createChooser(intent, supportChooser)) }
+                // The chooser always resolves, even with no mail app installed.
+                context.startActivity(Intent.createChooser(intent, supportChooser))
             }
             is SendMoneyEffect.ShowMessage -> {
                 val message = effect.message.asString(context)

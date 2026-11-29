@@ -21,6 +21,10 @@ android {
 
 
 dependencies {
+    // AndroidManifest.xml names the SDK's ProcessorActivity (clearspend://payment-result), so the
+    // SDK must be on :app's compile classpath for lint to resolve the class.
+    implementation(libs.truelayer.payments.ui)
+
     //Core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

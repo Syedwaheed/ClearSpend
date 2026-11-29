@@ -1,6 +1,5 @@
 package com.edu.feature.payments.presentation.mapper
 
-import com.edu.core.domain.model.Account
 import com.edu.core.domain.model.AccountWithBalance
 import com.edu.core.domain.model.Balance
 import com.edu.core.presentation.ui.mapper.UiMapper
@@ -28,7 +27,7 @@ data class ConfirmationInput(val draft: SubmitPaymentCommand, val account: Accou
 data class SuccessInput(
     val amount: BigDecimal,
     val payeeName: String,
-    val account: Account,
+    val fromAccountName: String,
     val status: PaymentStatus,
     /** Re-fetched after the payment; null when that failed. */
     val newBalance: Balance?,

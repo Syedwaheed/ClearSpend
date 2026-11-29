@@ -81,7 +81,7 @@ Fixed:
 | 2 — Auth + app shell | verified | `68f0184`, fix `4d8a0cd` | 226 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 1m55s) | feature:auth:domain/data/presentation + :app shell (Koin, Navigation3, deep link, biometric, splash). `4d8a0cd` fixes a core:network bypass the user caught in review — see "Fixes applied after Phase 2" below. |
 | 3 — Dashboard | verified | `7383b8a` | 603 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 2m51s) | Home, Accounts, Account Detail, Card + bottom nav. Pulled forward Phase 4's TransactionRepositoryImpl (Home/Account Detail need it). See Phase 3 section below. |
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
-| 5 — Send Money | in-progress | branch `feature/send-money` (off up-to-date `main` at `d07361f`) | — | Screens 24-38 in feature:payments:presentation + payments domain/data. |
+| 5 — Send Money | verified | `5f87e89` + verification fixes on `feature/send-money` (pushed, PR pending) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
 | 6 — Analytics | todo | — | — | — |
 | 7 — Polish | todo | — | — | — |
 
@@ -291,6 +291,58 @@ added). Independently re-verified in this session.
   and many pages it could approach the Bundle size limit.
 - **Left undone:** Bills route still a placeholder (Phase 6); no
   pull-to-refresh gesture (Retry/Refresh actions exist).
+
+## Phase 5 — Send Money
+
+The code was already committed and pushed (`5f87e89`) but had no verification
+record, so this session ran the VERIFY and FIX steps on it.
+
+- **Fix round 1, lint:** `./gradlew clean build test` → `BUILD FAILED in 2m 55s`,
+  `:app:lintDebug` MissingClass on the SDK's `ProcessorActivity`. The SDK was on
+  :app's runtime classpath only. Fixed by declaring it in `app/build.gradle.kts`.
+  CI did not catch this: it runs `test` and `assembleDebug`, not lint.
+- **Fix round 2, found by review and screenshots (each reproduced by a failing
+  test first, except the two audit items):**
+  - Amount field: with text filled in by a quick-amount chip, Back or restore,
+    the next digit went to the FRONT (£50 then "5" gave 550, not 505).
+  - Sort code / payee fields: a rejected character stayed on screen although the
+    state did not contain it.
+  - Success screen was never shown if the accounts reload failed after process
+    death, even though the payment had executed.
+  - Audit: three `runCatching` calls (`kotlin.Result`) and one `£` string built
+    in a Composable.
+- **Build/test:** `./gradlew clean build test` hit the known `:app:packageDebug`
+  flake (`IncrementalSplitterRunnable`, `BUILD FAILED in 2m 5s`); the rerun
+  `./gradlew build test` → `BUILD SUCCESSFUL in 1m 1s`. After the last source
+  edit: `BUILD SUCCESSFUL in 5m 19s`, 1641 actionable tasks, JUnit XML
+  `tests=1088 skipped=0 failures=0 errors=0`. These ran with the local,
+  uncommitted Gradle 9.8.0 wrapper (the repo pins 9.6.1).
+- **Instrumented (headless emulator):** `OK (22 tests)`, 70s. An earlier run on
+  an overloaded host took 1019s and failed `s33_executing` with "Failed waiting
+  for PixelCopy!"; it passed on a fresh emulator with no code change.
+- **Audit:** no Double money, `.toUi(`, `Route` in features, feature → feature
+  deps, hardcoded versions, `@Ignore`/TODO, or mixed domain plugins. The only
+  new Timber call logs an SDK init exception. `kotlin.Result` hits fixed above.
+- **States:** Loading, Empty, Error, Content. No Offline banner in the sheet.
+- **Screenshots 24-38:** all 15 rendered on the emulator from the real
+  composables with fixture state and compared side by side: matched. Differences:
+  36 shows the real reason `canceled` (the spec calls `canceled_by_user` a mock
+  label); bank name reads "Monzo" rather than "Monzo Bank".
+- **Deviations:** payments go through the ClearSpend backend instead of direct
+  v3 calls with on-device signing (CLAUDE.md §1/§8); `FakePaymentsApi` is used
+  in debug builds without a backend API key; only `SendMoneyContent`'s loading
+  state has a `@Preview` (the other states are covered by the screenshot test).
+- **Open issues (not fixed):**
+  - After process death on Confirm, if the accounts reload fails, "Approve" does
+    nothing and shows no message.
+  - The 300s polling budget counts only the delays between polls, not request
+    time, so wall-clock polling can exceed CLAUDE.md §8's "at most 300s".
+  - Bank Selection and Transactions search use the `String` overload of
+    `BasicTextField`; check cursor position after restore (Phase 7).
+  - CI should also run lint.
+- **Needs human:** a real sandbox payment (not attempted this session); an
+  interactive walk through the sheet in the running app (this session checked
+  rendered states and tests, not an end-to-end tap-through).
 
 ## Needs human (cumulative)
 

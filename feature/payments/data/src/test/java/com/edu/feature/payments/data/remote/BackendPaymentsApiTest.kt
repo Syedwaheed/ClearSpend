@@ -194,6 +194,13 @@ class BackendPaymentsApiTest {
     }
 
     @Test
+    fun `Should keep a 400 with a non-object body as UNKNOWN`() = runTest {
+        val result = api(HttpStatusCode.BadRequest, """["Invalid sort code"]""").createPayment(request, "key")
+
+        assertEquals(Result.Error(DataError.NetworkError.UNKNOWN), result)
+    }
+
+    @Test
     fun `Should keep other 400s as UNKNOWN`() = runTest {
         val result = api(HttpStatusCode.BadRequest, """{"error":"Invalid amount, currency or reference"}""").createPayment(request, "key")
 

@@ -3,7 +3,11 @@ package com.edu.feature.payments.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import com.edu.feature.payments.domain.usecase.NormaliseSortCodeUseCase
@@ -41,6 +45,14 @@ class FormFieldCursorTest {
 
     @Test
     fun typingDigitsOneByOneKeepsTheirOrderAcrossAutoInsertedDashes() = assertEquals("12-34-56", typeDigits("123456"))
+
+    @Test
+    fun aDigitBeyondTheCapIsNotLeftOnScreen() {
+        typeDigits("1234567")
+
+        rule.onNodeWithTag("sort_code")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("12-34-56")))
+    }
 
     @Test
     fun typingMoreThanSixDigitsIsCappedAtSix() = assertEquals("12-34-56", typeDigits("12345678"))

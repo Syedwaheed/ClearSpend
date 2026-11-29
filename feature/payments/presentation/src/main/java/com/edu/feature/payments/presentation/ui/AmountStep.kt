@@ -58,7 +58,7 @@ internal fun AmountStep(state: SendMoneyUiState, onAction: (SendMoneyAction) -> 
     val account = state.accounts.firstOrNull { it.accountId == state.selectedAccountId } ?: state.accounts.firstOrNull()
     val check = state.amountCheck
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
     Column(Modifier.padding(horizontal = 20.dp)) {
         SheetHeader(
             title = stringResource(R.string.send_step2_title),
@@ -66,9 +66,10 @@ internal fun AmountStep(state: SendMoneyUiState, onAction: (SendMoneyAction) -> 
             onBack = { onAction(SendMoneyAction.BackClicked) },
         )
         Spacer(Modifier.height(28.dp))
+        val amountField = rememberEndCursorField(state.amountInput) { onAction(SendMoneyAction.AmountChanged(it)) }
         BasicTextField(
-            value = state.amountInput,
-            onValueChange = { onAction(SendMoneyAction.AmountChanged(it)) },
+            value = amountField.value,
+            onValueChange = amountField.onValueChange,
             singleLine = true,
             textStyle = TextStyle(
                 color = if (check.kind == AmountKind.OVER_LIMIT) Error else OnSurface,
@@ -135,7 +136,7 @@ internal fun AmountStep(state: SendMoneyUiState, onAction: (SendMoneyAction) -> 
                         .border(1.dp, Outline, RoundedCornerShape(50))
                         .clickable(role = Role.Button) { onAction(SendMoneyAction.QuickAmountClicked(amount)) }
                         .padding(horizontal = 18.dp, vertical = 12.dp),
-                ) { Text("£$amount", color = OnSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.send_quick_amount, amount), color = OnSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
             }
         }
         Spacer(Modifier.height(20.dp))
