@@ -63,13 +63,20 @@ class BackendPaymentsApi(
     /** A payee 400 carries `{"error":"Invalid payee name" | "Invalid sort code" | "Invalid account number"}`. */
     private fun backendErrorBody(status: Int, body: String): DataError.NetworkError? {
         if (status != 400) return null
-        val message = runCatching { Json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull }.getOrNull()
-        return when (message) {
+        return when (errorMessage(body)) {
             "Invalid payee name" -> DataError.NetworkError.INVALID_PAYEE_NAME
             "Invalid sort code" -> DataError.NetworkError.INVALID_SORT_CODE
             "Invalid account number" -> DataError.NetworkError.INVALID_ACCOUNT_NUMBER
             else -> null
         }
+    }
+
+    /** The body's `error` text, or null when it is not a JSON object carrying a string there. */
+    private fun errorMessage(body: String): String? = try {
+        Json.parseToJsonElement(body).jsonObject["error"]?.jsonPrimitive?.contentOrNull
+    } catch (e: IllegalArgumentException) {
+        // Covers SerializationException and a JSON element of the wrong shape.
+        null
     }
 
     private companion object {

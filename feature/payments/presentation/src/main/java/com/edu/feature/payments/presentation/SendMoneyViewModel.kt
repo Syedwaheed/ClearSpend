@@ -549,7 +549,9 @@ class SendMoneyViewModel(
 
     private suspend fun FlowCollector<SendMoneyPartialState>.emitSuccess(update: PaymentStatusUpdate) {
         val state = uiState.value
-        val account = selectedAccount()?.account ?: return
+        // Read from the restored state, not the reloaded [accounts]: that reload can fail after
+        // process death, and a payment that went through must still reach the success screen.
+        val account = state.accounts.firstOrNull { it.accountId == state.selectedAccountId } ?: return
         val amount = BigDecimal(state.amountInput)
         // The balance has moved; re-fetch it for the "New balance" row.
         var newBalance: Balance? = null
@@ -561,7 +563,7 @@ class SendMoneyViewModel(
                     SuccessInput(
                         amount = amount,
                         payeeName = state.payeeName,
-                        account = account,
+                        fromAccountName = account.displayName,
                         status = update.status,
                         newBalance = newBalance,
                         paymentId = update.paymentId,

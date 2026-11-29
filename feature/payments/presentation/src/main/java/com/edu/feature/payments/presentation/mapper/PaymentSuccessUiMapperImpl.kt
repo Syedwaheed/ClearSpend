@@ -12,7 +12,7 @@ class PaymentSuccessUiMapperImpl(
         title = "${amountFormatter.format(domain.amount)} on its way",
         subtitle = "to ${domain.payeeName.trim()}",
         statusText = if (domain.status == PaymentStatus.SETTLED) "Settled" else "Executed · settling",
-        fromAccountName = domain.account.displayName,
+        fromAccountName = domain.fromAccountName,
         newBalanceText = domain.newBalance?.let { amountFormatter.format(it.available) },
         paymentId = domain.paymentId,
     )

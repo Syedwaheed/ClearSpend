@@ -254,7 +254,7 @@ class PaymentSuccessUiMapperImplTest {
     private val mapper = PaymentSuccessUiMapperImpl(amountFormatter)
 
     private fun input(status: PaymentStatus = PaymentStatus.EXECUTED, newBalance: Balance? = balance) =
-        SuccessInput(BigDecimal("20"), " Mr John Smith ", account, status, newBalance, "pay_1")
+        SuccessInput(BigDecimal("20"), " Mr John Smith ", account.displayName, status, newBalance, "pay_1")
 
     @Test
     fun `Should say how much is on its way and to whom`() {

@@ -1108,6 +1108,17 @@ class SendMoneyViewModelTest {
     }
 
     @Test
+    fun `Should still show success When the accounts cannot be reloaded after restore`() = runTest {
+        coEvery { getPayableAccounts() } returns Result.Error(DataError.NetworkError.NO_INTERNET)
+        every { observePaymentStatus("pay_1") } returns statuses(update(PaymentStatus.EXECUTED))
+        val viewModel = restoredFrom(States.authorising)
+
+        advanceUntilIdle()
+
+        assertEquals(SendMoneyStep.SUCCESS, viewModel.uiState.value.step)
+    }
+
+    @Test
     fun `Should not show the loading skeleton over restored accounts`() = runTest {
         val viewModel = restoredFrom(States.amount.copy(loadStatus = SendMoneyLoadStatus.CONTENT))
 
