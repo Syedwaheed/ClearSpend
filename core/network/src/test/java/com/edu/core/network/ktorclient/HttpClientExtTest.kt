@@ -6,6 +6,7 @@ import com.edu.core.network.BaseUrlKey
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.url
@@ -143,6 +144,110 @@ class HttpClientExtTest {
         val result = safeCall<PingDto>(statusOverride = { null }) {
             client.get { url(client.constructRoute("/ping")) }
         }
+
+        assertEquals(Result.Error(DataError.NetworkError.NOT_FOUND), result)
+    }
+
+    @Test
+    fun `get sends the extra headers`() = runTest {
+        var seen: String? = null
+        val client = HttpClient(
+            MockEngine { request ->
+                seen = request.headers["Authorization"]
+                respond("""{"value":"ok"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+            },
+        ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
+            .apply { attributes.put(BaseUrlKey, "https://example.com/") }
+
+        client.get<PingDto>("/ping", headers = mapOf("Authorization" to "Bearer abc"))
+
+        assertEquals("Bearer abc", seen)
+    }
+
+    @Test
+    fun `post sends the extra headers and a text body untouched`() = runTest {
+        var header: String? = null
+        var sentBody: String? = null
+        val client = HttpClient(
+            MockEngine { request ->
+                header = request.headers["Idempotency-Key"]
+                sentBody = (request.body as io.ktor.http.content.TextContent).text
+                respond("""{"value":"ok"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+            },
+        ) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
+            .apply { attributes.put(BaseUrlKey, "https://example.com/") }
+
+        client.post<io.ktor.http.content.TextContent, PingDto>(
+            route = "/pay",
+            body = io.ktor.http.content.TextContent("""{"a": 1}""", ContentType.Application.Json),
+            headers = mapOf("Idempotency-Key" to "key-1"),
+        )
+
+        assertEquals("key-1" to """{"a": 1}""", header to sentBody)
+    }
+
+    @Test
+    fun `get applies a statusOverride`() = runTest {
+        val client = clientRespondingWith(HttpStatusCode.Unauthorized)
+
+        val result = client.get<PingDto>(
+            route = "/ping",
+            statusOverride = { status -> if (status == 401) DataError.NetworkError.UNKNOWN else null },
+        )
+
+        assertEquals(Result.Error(DataError.NetworkError.UNKNOWN), result)
+    }
+
+    @Test
+    fun `post applies a statusOverride`() = runTest {
+        val client = clientRespondingWith(HttpStatusCode.Forbidden)
+
+        val result = client.post<PingDto, PingDto>(
+            route = "/ping",
+            body = PingDto("x"),
+            statusOverride = { status -> if (status == 403) DataError.NetworkError.UNKNOWN else null },
+        )
+
+        assertEquals(Result.Error(DataError.NetworkError.UNKNOWN), result)
+    }
+
+    @Test
+    fun `post sends a typed body as JSON with a JSON content type`() = runTest {
+        var contentType: String? = null
+        var sentBody = ""
+        val engine = MockEngine { request ->
+            contentType = request.body.contentType?.withoutParameters()?.toString()
+            sentBody = request.body.toByteArray().decodeToString()
+            respond("""{"value":"ok"}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+        }
+        val client = HttpClient(engine) {
+            install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+        }.apply { attributes.put(BaseUrlKey, "https://example.test/") }
+
+        client.post<PingDto, PingDto>(route = "/ping", body = PingDto("x"))
+
+        assertEquals("application/json" to """{"value":"x"}""", contentType to sentBody)
+    }
+
+    @Test
+    fun `get maps an error body with errorBodyOverride`() = runTest {
+        val client = clientRespondingWith(HttpStatusCode.BadRequest, """{"error":"Invalid sort code"}""")
+
+        val result = client.get<PingDto>(
+            route = "/ping",
+            errorBodyOverride = { status, body ->
+                if (status == 400 && body.contains("sort code")) DataError.NetworkError.INVALID_SORT_CODE else null
+            },
+        )
+
+        assertEquals(Result.Error(DataError.NetworkError.INVALID_SORT_CODE), result)
+    }
+
+    @Test
+    fun `get falls back to the status mapping When errorBodyOverride returns null`() = runTest {
+        val client = clientRespondingWith(HttpStatusCode.NotFound, "{}")
+
+        val result = client.get<PingDto>(route = "/ping", errorBodyOverride = { _, _ -> null })
 
         assertEquals(Result.Error(DataError.NetworkError.NOT_FOUND), result)
     }

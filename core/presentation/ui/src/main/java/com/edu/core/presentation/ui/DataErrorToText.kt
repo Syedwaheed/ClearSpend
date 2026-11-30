@@ -23,6 +23,18 @@ fun DataError.asUiText(): UiText{
         DataError.NetworkError.SERIALIZATION -> UiText.StringResource(
             R.string.error_serialization
         )
+        DataError.NetworkError.INVALID_PAYEE_NAME -> UiText.StringResource(
+            R.string.error_invalid_payee_name
+        )
+        DataError.NetworkError.INVALID_SORT_CODE -> UiText.StringResource(
+            R.string.error_invalid_sort_code
+        )
+        DataError.NetworkError.INVALID_ACCOUNT_NUMBER -> UiText.StringResource(
+            R.string.error_invalid_account_number
+        )
+        DataError.UserError.INCOMPLETE_PROFILE -> UiText.StringResource(
+            R.string.error_incomplete_profile
+        )
         DataError.LocalError.DISKFULL -> UiText.StringResource(
             R.string.error_disk_full
         )

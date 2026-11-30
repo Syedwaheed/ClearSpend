@@ -45,6 +45,33 @@ import com.edu.feature.dashboard.domain.usecase.GetRecentTransactionsUseCase
 import com.edu.feature.dashboard.domain.usecase.GetSafeToSpendUseCase
 import com.edu.feature.dashboard.domain.usecase.GetSpendingByCategoryUseCase
 import com.edu.feature.dashboard.domain.usecase.GetUpcomingPaymentsUseCase
+import com.edu.feature.payments.data.PaymentsConfig
+import com.edu.feature.payments.data.fake.FakeConfirmationOfPayee
+import com.edu.feature.payments.data.fake.FakePaymentsApi
+import com.edu.feature.payments.data.mapper.PaymentMapper
+import com.edu.feature.payments.data.remote.PaymentsApi
+import com.edu.feature.payments.data.remote.BackendPaymentsApi
+import com.edu.feature.payments.data.repository.NoPaymentSimulator
+import com.edu.feature.payments.data.repository.PaymentsRepositoryImpl
+import com.edu.feature.payments.data.repository.SavedPayeeRepositoryImpl
+import com.edu.feature.payments.data.repository.UnverifiedConfirmationOfPayee
+import com.edu.feature.payments.domain.repository.ConfirmationOfPayee
+import com.edu.feature.payments.domain.repository.PaymentSimulator
+import com.edu.feature.payments.domain.repository.PaymentsRepository
+import com.edu.feature.payments.domain.repository.SavedPayeeRepository
+import com.edu.feature.payments.domain.usecase.CheckPayeeUseCase
+import com.edu.feature.payments.domain.usecase.GetBankForSortCodeUseCase
+import com.edu.feature.payments.domain.usecase.GetIdempotencyKeyUseCase
+import com.edu.feature.payments.domain.usecase.GetPayableAccountsUseCase
+import com.edu.feature.payments.domain.usecase.GetRecentPayeesUseCase
+import com.edu.feature.payments.domain.usecase.MapFailureReasonUseCase
+import com.edu.feature.payments.domain.usecase.NormaliseAccountNumberUseCase
+import com.edu.feature.payments.domain.usecase.NormaliseSortCodeUseCase
+import com.edu.feature.payments.domain.usecase.ObservePaymentStatusUseCase
+import com.edu.feature.payments.domain.usecase.SanitiseAmountInputUseCase
+import com.edu.feature.payments.domain.usecase.SubmitPaymentUseCase
+import com.edu.feature.payments.domain.usecase.ValidateAmountUseCase
+import com.edu.feature.payments.domain.usecase.ValidatePayeeDetailsUseCase
 import com.edu.feature.transactions.data.repository.TransactionRepositoryImpl
 import com.edu.feature.transactions.domain.usecase.GetFilteredTransactionsUseCase
 import com.edu.feature.transactions.domain.usecase.GetMerchantInsightUseCase
@@ -79,6 +106,13 @@ private val USER_PREFERENCES = named("user_preferences_datastore")
 private const val DEFAULT_REDIRECT_URI = "clearspend://callback"
 
 /**
+ * The fake payments stack (FakePaymentsApi + fake Confirmation of Payee + the
+ * debug failure chips) is used ONLY in debug builds with no backend API key
+ * configured. Anything else talks to the ClearSpend payments backend.
+ */
+internal fun useFakePayments(isDebug: Boolean, apiKey: String): Boolean = isDebug && apiKey.isBlank()
+
+/**
  * The ONLY place repository implementations are bound and use cases are
  * registered (CLAUDE.md §4 Koin Setup). Credentials come from BuildConfig ←
  * local.properties (sandbox only, CLAUDE.md §1).
@@ -98,6 +132,13 @@ val appModule = module {
             clientId = BuildConfig.TRUELAYER_CLIENT_ID,
             clientSecret = BuildConfig.TRUELAYER_CLIENT_SECRET,
             redirectUri = BuildConfig.TRUELAYER_REDIRECT_URI.ifBlank { DEFAULT_REDIRECT_URI },
+        )
+    }
+
+    single {
+        PaymentsConfig(
+            baseUrl = BuildConfig.BACKEND_BASE_URL,
+            apiKey = BuildConfig.BACKEND_API_KEY,
         )
     }
 
@@ -134,6 +175,19 @@ val appModule = module {
     single<TransactionRepository> { TransactionRepositoryImpl(api = get(), transactionDao = get(), syncStatus = get(), clock = get()) }
     single<DirectDebitRepository> { DirectDebitRepositoryImpl(api = get(), directDebitDao = get(), syncStatus = get()) }
     single<StandingOrderRepository> { StandingOrderRepositoryImpl(api = get(), standingOrderDao = get(), syncStatus = get()) }
+
+    // Phase 5 — payments (feature:payments:data). The fake stands in only for debug builds without a backend API key.
+    single<PaymentsApi> {
+        if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakePaymentsApi>() else get<BackendPaymentsApi>()
+    }
+    single<PaymentSimulator> {
+        if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakePaymentsApi>() else get<NoPaymentSimulator>()
+    }
+    single<ConfirmationOfPayee> {
+        if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakeConfirmationOfPayee>() else get<UnverifiedConfirmationOfPayee>()
+    }
+    single<PaymentsRepository> { PaymentsRepositoryImpl(api = get(), mapper = get<PaymentMapper>()) }
+    single<SavedPayeeRepository> { SavedPayeeRepositoryImpl(dao = get(), clock = get()) }
 
     // --- Use cases (only those with real logic) -----------------------------
     factory { DetermineStartDestinationUseCase(authRepository = get(), userPreferencesStorage = get()) }
@@ -232,6 +286,21 @@ val appModule = module {
             clock = get(),
         )
     }
+
+    // Phase 5 — payments (feature:payments:domain)
+    factory { ValidateAmountUseCase() }
+    factory { SanitiseAmountInputUseCase() }
+    factory { NormaliseSortCodeUseCase() }
+    factory { NormaliseAccountNumberUseCase() }
+    factory { ValidatePayeeDetailsUseCase() }
+    factory { GetBankForSortCodeUseCase() }
+    factory { MapFailureReasonUseCase() }
+    factory { GetIdempotencyKeyUseCase(keyProvider = get()) }
+    factory { CheckPayeeUseCase(validatePayeeDetails = get(), confirmationOfPayee = get()) }
+    factory { GetPayableAccountsUseCase(getAccountsWithBalances = get()) }
+    factory { GetRecentPayeesUseCase(transactionRepository = get(), savedPayeeRepository = get(), clock = get()) }
+    factory { SubmitPaymentUseCase(userInfoRepository = get(), paymentsRepository = get()) }
+    factory { ObservePaymentStatusUseCase(paymentsRepository = get()) }
 
     // --- :app screens ---------------------------------------------------------
     factory { SplashUiState() }

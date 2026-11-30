@@ -11,7 +11,22 @@ sealed interface DataError: Error{
         SERVER_ERROR,
         SERIALIZATION,
         UNKNOWN,
-        NOT_FOUND
+        NOT_FOUND,
+
+        /** Payments backend 400 "Invalid payee name". */
+        INVALID_PAYEE_NAME,
+
+        /** Payments backend 400 "Invalid sort code". */
+        INVALID_SORT_CODE,
+
+        /** Payments backend 400 "Invalid account number". */
+        INVALID_ACCOUNT_NUMBER,
+    }
+
+    /** The user's own profile is not good enough to continue (nothing was sent anywhere). */
+    enum class UserError: DataError {
+        /** A payment needs the user's name and an email address. */
+        INCOMPLETE_PROFILE
     }
     enum class LocalError: DataError {
         DISKFULL
