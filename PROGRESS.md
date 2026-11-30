@@ -82,7 +82,7 @@ Fixed:
 | 3 — Dashboard | verified | `7383b8a` | 603 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 2m51s) | Home, Accounts, Account Detail, Card + bottom nav. Pulled forward Phase 4's TransactionRepositoryImpl (Home/Account Detail need it). See Phase 3 section below. |
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
 | 5 — Send Money | verified | `5f87e89`, fixes `572ec34` on `feature/send-money` (merged, PR #5 → `4081a34`) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
-| 6 — Analytics | verified | `feature/analytics` (pushed, PR pending) | 1308 unit tests + 16 instrumented, 0 failures | Screens 17-20. See Phase 6 section below. |
+| 6 — Analytics | verified | `da653b8` on `feature/analytics` (pushed, PR pending) | 1308 unit tests + 16 instrumented, 0 failures | Screens 17-20. See Phase 6 section below. |
 | 7 — Polish | todo | — | — | — |
 
 ## Phase 1 — re-verification (this session)
@@ -355,6 +355,9 @@ Built by a dispatched general-purpose subagent, then verified in this session.
   in 2m 28s`, 1678 actionable tasks. After the nav fix below, `./gradlew build
   test` → `BUILD SUCCESSFUL in 1m 42s`. JUnit XML `tests=1308 skipped=0
   failures=0 errors=0` (1088 → 1308). Local Gradle 9.8.0 wrapper.
+- **Clean checkout of `da653b8` with the committed Gradle 9.6.1 wrapper** (no
+  `local.properties`): `./gradlew build test` → `BUILD SUCCESSFUL in 3m 19s`,
+  1652 actionable tasks executed.
 - **Instrumented (reproduced):** `AnalyticsScreensTest` `OK (16 tests)` on
   emulator-5554. Other modules' instrumented tests were not rerun.
 - **Audit (reproduced):** no `kotlin.Result`/`runCatching`, `.toUi(`, `Double`
