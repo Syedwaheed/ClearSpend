@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 // Hard-coded so "Sep" never becomes "Sept" (newer CLDR data for en-GB).
@@ -71,6 +72,11 @@ class DateFormatterImpl(
         }
         return "$day — ${fullDateFormatter.format(date)}"
     }
+
+    override fun formatMonthName(month: YearMonth): String = month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale)
+
+    override fun formatDayMonth(date: LocalDate): String =
+        if (date.year == today().year) "${date.dayOfMonth} ${MONTH_ABBREVIATIONS[date.monthValue - 1]}" else formatDate(date)
 
     override fun formatMonthYear(month: YearMonth): String = monthYearFormatter.format(month)
 

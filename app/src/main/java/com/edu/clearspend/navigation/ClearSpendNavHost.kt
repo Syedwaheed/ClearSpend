@@ -23,6 +23,8 @@ import com.edu.core.presentation.ui.ClearSpendBottomNav
 import com.edu.feature.accounts.presentation.accounts.AccountsScreen
 import com.edu.feature.accounts.presentation.card.CardScreen
 import com.edu.feature.accounts.presentation.detail.AccountDetailScreen
+import com.edu.feature.analytics.presentation.analytics.AnalyticsScreen
+import com.edu.feature.analytics.presentation.bills.BillsScreen
 import com.edu.feature.auth.presentation.bankselection.BankSelectionScreen
 import com.edu.feature.auth.presentation.biometric.BiometricScreen
 import com.edu.feature.auth.presentation.connectbank.ConnectBankScreen
@@ -194,9 +196,19 @@ fun ClearSpendNavHost(
                     )
                 }
 
+                // --- Analytics & Bills (Phase 6) --------------------------------------
+                entry<Route.Analytics> {
+                    AnalyticsScreen(
+                        onNavigateToBills = { backStack.add(Route.Bills) },
+                        onNavigateToTransactions = { switchTab(Route.Transactions) },
+                        onNavigateToConnectBank = toConnectBank,
+                    )
+                }
+                entry<Route.Bills> {
+                    BillsScreen(onNavigateBack = goBack, onNavigateToConnectBank = toConnectBank)
+                }
+
                 // --- Later phases: placeholders --------------------------------------
-                entry<Route.Analytics> { PlaceholderScreen("Analytics", "Built in Phase 6.") }
-                entry<Route.Bills> { PlaceholderScreen("Bills & subscriptions", "Built in Phase 6.") }
                 entry<Route.Notifications> { PlaceholderScreen("Notifications", "Built in Phase 7.") }
                 entry<Route.Settings> { PlaceholderScreen("Profile & settings", "Built in Phase 7.") }
             },

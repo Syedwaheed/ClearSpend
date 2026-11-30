@@ -53,16 +53,40 @@ class StandingOrderMapper {
     )
 
     /**
-     * TrueLayer passes the provider's frequency code through, e.g. ISO 20022
-     * `IntrvlWkDay:01:03`, `IntrvlMnthDay:01:15`, `EvryWorkgDay`, or plain words.
+     * TrueLayer passes the provider's frequency code through, e.g.
+     * `IntrvlWkDay:02:03` (every 2 weeks), `IntrvlMnthDay:03:15` (every 3
+     * months), `QtrDay:ENGLISH`, `EvryWorkgDay`, or plain words. Cadences the
+     * app cannot normalise to a monthly figure become OTHER.
      */
     private fun frequencyOf(raw: String?): StandingOrderFrequency {
-        val value = raw?.lowercase().orEmpty()
+        val value = raw?.trim()?.lowercase().orEmpty()
+        val parts = value.split(':')
+        val interval = parts.getOrNull(1)?.toIntOrNull()
         return when {
-            "wk" in value || "week" in value -> StandingOrderFrequency.WEEKLY
-            "mnth" in value || "month" in value -> StandingOrderFrequency.MONTHLY
-            "yr" in value || "year" in value || "annual" in value -> StandingOrderFrequency.ANNUALLY
+            parts.first() == "intrvlwkday" -> weekly(interval)
+            parts.first() == "intrvlmnthday" -> monthly(interval)
+            parts.first() == "wkinmnthday" -> StandingOrderFrequency.MONTHLY
+            parts.first() == "qtrday" || "quarter" in value -> StandingOrderFrequency.QUARTERLY
+            "fortnight" in value -> StandingOrderFrequency.FORTNIGHTLY
+            "four" in value && "week" in value || "4 week" in value || "4week" in value -> StandingOrderFrequency.FOUR_WEEKLY
+            "week" in value -> StandingOrderFrequency.WEEKLY
+            "month" in value -> StandingOrderFrequency.MONTHLY
+            "year" in value || "annual" in value -> StandingOrderFrequency.ANNUALLY
             else -> StandingOrderFrequency.OTHER
         }
+    }
+
+    private fun weekly(interval: Int?): StandingOrderFrequency = when (interval) {
+        null, 1 -> StandingOrderFrequency.WEEKLY
+        2 -> StandingOrderFrequency.FORTNIGHTLY
+        4 -> StandingOrderFrequency.FOUR_WEEKLY
+        else -> StandingOrderFrequency.OTHER
+    }
+
+    private fun monthly(interval: Int?): StandingOrderFrequency = when (interval) {
+        null, 1 -> StandingOrderFrequency.MONTHLY
+        3 -> StandingOrderFrequency.QUARTERLY
+        12 -> StandingOrderFrequency.ANNUALLY
+        else -> StandingOrderFrequency.OTHER
     }
 }
