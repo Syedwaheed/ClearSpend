@@ -5,7 +5,10 @@ import java.time.LocalDate
 
 enum class StandingOrderFrequency {
     WEEKLY,
+    FORTNIGHTLY,
+    FOUR_WEEKLY,
     MONTHLY,
+    QUARTERLY,
     ANNUALLY,
     OTHER,
 }

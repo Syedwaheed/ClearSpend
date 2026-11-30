@@ -9,6 +9,7 @@ import com.edu.core.presentation.ui.di.coreUiModule
 import com.edu.feature.auth.data.di.authDataModule
 import com.edu.feature.accounts.data.di.accountsDataModule
 import com.edu.feature.accounts.presentation.di.accountsPresentationModule
+import com.edu.feature.analytics.presentation.di.analyticsPresentationModule
 import com.edu.feature.auth.presentation.di.authPresentationModule
 import com.edu.feature.dashboard.data.di.dashboardDataModule
 import com.edu.feature.dashboard.presentation.di.dashboardPresentationModule
@@ -48,6 +49,7 @@ class ClearSpendApp : Application() {
                 transactionsPresentationModule,
                 paymentsDataModule,
                 paymentsPresentationModule,
+                analyticsPresentationModule,
             )
         }
         TrueLayerPaymentsSdk.initialise(this, sandbox = BuildConfig.TRUELAYER_SANDBOX)

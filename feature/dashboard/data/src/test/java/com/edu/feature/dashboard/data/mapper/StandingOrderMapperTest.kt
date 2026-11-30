@@ -36,6 +36,41 @@ class StandingOrderMapperTest {
     }
 
     @Test
+    fun `Should read every second week as fortnightly`() {
+        assertEquals(StandingOrderFrequency.FORTNIGHTLY, mapper.toDomain("acc", dto.copy(frequency = "IntrvlWkDay:02:03"))!!.frequency)
+    }
+
+    @Test
+    fun `Should read every fourth week as four-weekly`() {
+        assertEquals(StandingOrderFrequency.FOUR_WEEKLY, mapper.toDomain("acc", dto.copy(frequency = "IntrvlWkDay:04:03"))!!.frequency)
+    }
+
+    @Test
+    fun `Should read every third month as quarterly`() {
+        assertEquals(StandingOrderFrequency.QUARTERLY, mapper.toDomain("acc", dto.copy(frequency = "IntrvlMnthDay:03:15"))!!.frequency)
+    }
+
+    @Test
+    fun `Should read a quarter-day code as quarterly`() {
+        assertEquals(StandingOrderFrequency.QUARTERLY, mapper.toDomain("acc", dto.copy(frequency = "QtrDay:ENGLISH"))!!.frequency)
+    }
+
+    @Test
+    fun `Should read a week-in-month code as monthly`() {
+        assertEquals(StandingOrderFrequency.MONTHLY, mapper.toDomain("acc", dto.copy(frequency = "WkInMnthDay:01:01"))!!.frequency)
+    }
+
+    @Test
+    fun `Should not guess a six-monthly cadence`() {
+        assertEquals(StandingOrderFrequency.OTHER, mapper.toDomain("acc", dto.copy(frequency = "IntrvlMnthDay:06:15"))!!.frequency)
+    }
+
+    @Test
+    fun `Should parse plain annual words`() {
+        assertEquals(StandingOrderFrequency.ANNUALLY, mapper.toDomain("acc", dto.copy(frequency = "Annually"))!!.frequency)
+    }
+
+    @Test
     fun `Should parse the next payment date`() {
         assertEquals(LocalDate.of(2026, 9, 19), mapper.toDomain("acc", dto)!!.nextPaymentDate)
     }

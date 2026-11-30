@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 17 / 18 Analytics -->
+    <string name="analytics_title">Analytics</string>
+    <string name="analytics_previous_month">Previous month</string>
+    <string name="analytics_next_month">Next month</string>
+    <string name="analytics_money_in">Money in</string>
+    <string name="analytics_money_out">Money out</string>
+    <string name="analytics_by_category">Spending by category</string>
+    <string name="analytics_tap_to_focus">Tap to focus</string>
+    <string name="analytics_total_spent">Total spent</string>
+    <string name="analytics_pace">Spending pace</string>
+    <string name="analytics_last_six_months">Last 6 months</string>
+    <string name="analytics_legend_in">In</string>
+    <string name="analytics_legend_out">Out</string>
+    <string name="analytics_bills_vs_everyday">Bills vs everyday spending</string>
+    <string name="analytics_bills">Bills</string>
+    <string name="analytics_everyday">Everyday</string>
+    <string name="analytics_open_bills">Open Bills</string>
+    <string name="analytics_open_transactions">Open Transactions</string>
+    <string name="analytics_top_merchants">Top merchants</string>
+    <string name="analytics_see_all">See all</string>
+    <string name="analytics_empty_title">No transactions yet</string>
+    <string name="analytics_empty_body">Insights appear once your bank shares your transactions.</string>
+    <string name="analytics_empty_cta">Refresh</string>
+    <string name="analytics_incomplete">Some accounts couldn\'t be loaded. Totals may be incomplete.</string>
+
+    <!-- 19 / 20 Bills -->
+    <string name="bills_title">Bills &amp; Subscriptions</string>
+    <string name="bills_back">Back</string>
+    <string name="bills_per_month">%1$s/month</string>
+    <string name="bills_total_direct_debits">Total recurring direct debits</string>
+    <string name="bills_total_standing_orders">Total recurring standing orders</string>
+    <string name="bills_tab_direct_debits">Direct Debits</string>
+    <string name="bills_tab_standing_orders">Standing Orders</string>
+    <string name="bills_status_active">Active</string>
+    <string name="bills_status_inactive">Inactive</string>
+    <string name="bills_status_failure_pending">Failure pending</string>
+    <string name="bills_empty_direct_debits_title">No direct debits</string>
+    <string name="bills_empty_direct_debits_body">Direct debits from your accounts will appear here.</string>
+    <string name="bills_empty_standing_orders_title">No standing orders</string>
+    <string name="bills_empty_standing_orders_body">Standing orders from your accounts will appear here.</string>
+    <string name="bills_empty_cta">Refresh</string>
+    <string name="bills_incomplete">Some accounts couldn\'t be loaded. This list may be incomplete.</string>
+</resources>

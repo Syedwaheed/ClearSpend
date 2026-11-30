@@ -8,4 +8,7 @@ interface AmountFormatter {
 
     /** Same as [format] but always carries an explicit sign, e.g. "+£420.00" / "-£46.82". */
     fun formatSigned(amount: BigDecimal): String
+
+    /** Whole pounds with an explicit sign, e.g. "+£603" (Analytics 6-month bar labels). */
+    fun formatSignedWhole(amount: BigDecimal): String
 }

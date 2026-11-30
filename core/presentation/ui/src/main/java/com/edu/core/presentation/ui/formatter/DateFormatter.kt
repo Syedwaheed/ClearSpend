@@ -32,6 +32,12 @@ interface DateFormatter {
      */
     fun formatDayHeader(date: LocalDate): String
 
+    /** Full month name, e.g. "June" (Analytics). */
+    fun formatMonthName(month: YearMonth): String
+
+    /** "10 Jun", with the year when it differs from this year: "1 Jan 2027" (Bills next dates). */
+    fun formatDayMonth(date: LocalDate): String
+
     /** Month and year, e.g. "June 2026" (Transactions summary card). */
     fun formatMonthYear(month: YearMonth): String
 
