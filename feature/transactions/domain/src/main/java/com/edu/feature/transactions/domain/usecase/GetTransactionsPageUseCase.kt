@@ -1,5 +1,6 @@
 package com.edu.feature.transactions.domain.usecase
 
+import com.edu.core.domain.cache.trackingCacheUse
 import com.edu.core.domain.model.Transaction
 import com.edu.core.domain.repository.AccountRepository
 import com.edu.core.domain.repository.TransactionRepository
@@ -30,6 +31,13 @@ class GetTransactionsPageUseCase(
 ) {
 
     suspend operator fun invoke(
+        accountId: String?,
+        window: DateWindow,
+        includePending: Boolean,
+    ): Result<TransactionsPage, DataError> =
+        trackingCacheUse { load(accountId, window, includePending) }
+
+    private suspend fun load(
         accountId: String?,
         window: DateWindow,
         includePending: Boolean,

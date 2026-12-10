@@ -1,12 +1,21 @@
 package com.edu.clearspend.navigation
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,7 +26,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.edu.clearspend.deeplink.PendingAuthRedirect
-import com.edu.clearspend.placeholder.PlaceholderScreen
+import com.edu.clearspend.LockState
+import com.edu.clearspend.notifications.NotificationsScreen
+import com.edu.clearspend.settings.SettingsScreen
+import com.edu.clearspend.sync.NotificationSyncScheduler
+import com.edu.core.presentation.designsystem.Navy
 import com.edu.clearspend.splash.SplashScreen
 import com.edu.core.presentation.ui.ClearSpendBottomNav
 import com.edu.feature.accounts.presentation.accounts.AccountsScreen
@@ -35,6 +48,7 @@ import com.edu.feature.dashboard.presentation.home.DashboardScreen
 import com.edu.feature.payments.presentation.SendMoneyScreen
 import com.edu.feature.transactions.presentation.detail.TransactionDetailScreen
 import com.edu.feature.transactions.presentation.list.TransactionsScreen
+import org.koin.compose.koinInject
 
 /**
  * Navigation3 host. Feature screens expose callbacks; this is the only place
@@ -45,6 +59,8 @@ import com.edu.feature.transactions.presentation.list.TransactionsScreen
 fun ClearSpendNavHost(
     pendingRedirect: PendingAuthRedirect?,
     onRedirectConsumed: () -> Unit,
+    lockState: LockState = LockState.UNLOCKED,
+    onLockHandled: () -> Unit = {},
 ) {
     val backStack = rememberNavBackStack(Route.Splash)
     val activity = LocalActivity.current
@@ -69,7 +85,15 @@ fun ClearSpendNavHost(
         }
     }
 
-    // Consent expired / refresh failed (401): start the auth flow again (DESIGN_SPEC §7).
+    // Back from a long spell in the background: biometrics again, on top of where the user was.
+    LaunchedEffect(lockState) {
+        if (lockState != LockState.LOCK_REQUIRED) return@LaunchedEffect
+        if (pendingRedirect == null && backStack.needsLock()) backStack.add(Route.BiometricLogin)
+        onLockHandled()
+    }
+    StatusBarIcons(onNavy = backStack.hasNavyTop())
+
+    // Consent expired / refresh failed (401): the ONE path back to the auth flow (DESIGN_SPEC §7).
     val toConnectBank: () -> Unit = {
         tabHistories.forEach { (tab, history) -> history.replaceAll(tab) }
         backStack.replaceAll(Route.ConnectBank)
@@ -82,7 +106,9 @@ fun ClearSpendNavHost(
         NavDisplay(
             backStack = backStack,
             onBack = {
-                if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else activity?.finish()
+                // Back must never get past the lock screen.
+                val locked = backStack.lastOrNull() == Route.BiometricLogin
+                if (backStack.size > 1 && !locked) backStack.removeAt(backStack.lastIndex) else activity?.finish()
             },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
@@ -130,13 +156,15 @@ fun ClearSpendNavHost(
                 }
                 entry<Route.BiometricLogin> {
                     BiometricScreen(
-                        onNavigateToDashboard = { backStack.replaceAll(Route.Dashboard) },
-                        onNavigateToConnectBank = { backStack.replaceAll(Route.ConnectBank) },
+                        onNavigateToDashboard = { backStack.unlock() },
+                        onNavigateToConnectBank = toConnectBank,
                     )
                 }
 
                 // --- Main (Phase 3) -------------------------------------------------
                 entry<Route.Dashboard> {
+                    val syncScheduler = koinInject<NotificationSyncScheduler>()
+                    LaunchedEffect(Unit) { syncScheduler.schedule() }
                     DashboardScreen(
                         onNavigateToSettings = { backStack.add(Route.Settings) },
                         onNavigateToNotifications = { backStack.add(Route.Notifications) },
@@ -171,7 +199,12 @@ fun ClearSpendNavHost(
                 entry<Route.Card> {
                     CardScreen(onNavigateBack = goBack, onNavigateToConnectBank = toConnectBank)
                 }
-                entry<Route.SendMoney>(metadata = BottomSheetSceneStrategy.bottomSheet()) {
+                entry<Route.SendMoney>(
+                    metadata = BottomSheetSceneStrategy.bottomSheet(
+                        // The sheet is its own window: white status icons over the dimmed screen.
+                        ModalBottomSheetProperties(isAppearanceLightStatusBars = false, isAppearanceLightNavigationBars = true),
+                    ),
+                ) {
                     SendMoneyScreen(
                         onClose = goBack,
                         onNavigateToTransactions = { switchTab(Route.Transactions) },
@@ -208,11 +241,28 @@ fun ClearSpendNavHost(
                     BillsScreen(onNavigateBack = goBack, onNavigateToConnectBank = toConnectBank)
                 }
 
-                // --- Later phases: placeholders --------------------------------------
-                entry<Route.Notifications> { PlaceholderScreen("Notifications", "Built in Phase 7.") }
-                entry<Route.Settings> { PlaceholderScreen("Profile & settings", "Built in Phase 7.") }
+                // --- Notifications & Settings (Phase 7) -------------------------------
+                entry<Route.Notifications> { NotificationsScreen(onNavigateBack = goBack) }
+                entry<Route.Settings> {
+                    SettingsScreen(
+                        onNavigateBack = goBack,
+                        onNavigateToAccounts = { switchTab(Route.Accounts) },
+                        onNavigateToBankSelection = { backStack.add(Route.BankSelection) },
+                        onNavigateToConnectBank = toConnectBank,
+                    )
+                }
             },
         )
+
+        // Navy-headed screens scroll: this keeps the white status-bar icons legible.
+        if (backStack.keepsNavyStatusBar()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsTopHeight(WindowInsets.statusBars)
+                    .background(Navy),
+            )
+        }
 
         if (backStack.showsBottomNav()) {
             ClearSpendBottomNav(
@@ -228,5 +278,15 @@ fun ClearSpendNavHost(
                     .navigationBarsPadding(),
             )
         }
+        // Hide the content while deciding whether to lock.
+        if (lockState != LockState.UNLOCKED) Box(Modifier.fillMaxSize().background(Navy))
     }
 }
+
+@Composable
+private fun StatusBarIcons(onNavy: Boolean) {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    SideEffect { WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !onNavy }
+}
+

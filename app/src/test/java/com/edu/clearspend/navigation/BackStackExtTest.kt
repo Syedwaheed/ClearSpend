@@ -125,3 +125,46 @@ class TabBackStackTest {
         assertEquals(listOf<NavKey>(Route.Dashboard, Route.Analytics), stack)
     }
 }
+
+class BackStackLockTest {
+
+    private fun stack(vararg routes: Route): MutableList<androidx.navigation3.runtime.NavKey> = mutableListOf(*routes)
+
+    @Test
+    fun `Should need the lock inside the main app`() {
+        org.junit.Assert.assertTrue(stack(Route.Dashboard, Route.Settings).needsLock())
+    }
+
+    @Test
+    fun `Should not need the lock before sign in`() {
+        org.junit.Assert.assertFalse(stack(Route.ConnectBank).needsLock())
+    }
+
+    @Test
+    fun `Should return to where the user was After unlocking`() {
+        val backStack = stack(Route.Dashboard, Route.Settings, Route.BiometricLogin)
+
+        backStack.unlock()
+
+        org.junit.Assert.assertEquals(listOf(Route.Dashboard, Route.Settings), backStack)
+    }
+
+    @Test
+    fun `Should go Home After unlocking at start up`() {
+        val backStack = stack(Route.BiometricLogin)
+
+        backStack.unlock()
+
+        org.junit.Assert.assertEquals(listOf(Route.Dashboard), backStack)
+    }
+
+    @Test
+    fun `Should use white status icons over the Send sheet on Home`() {
+        org.junit.Assert.assertTrue(stack(Route.Dashboard, Route.SendMoney).hasNavyTop())
+    }
+
+    @Test
+    fun `Should use dark status icons on a white screen`() {
+        org.junit.Assert.assertFalse(stack(Route.Dashboard, Route.Settings).hasNavyTop())
+    }
+}

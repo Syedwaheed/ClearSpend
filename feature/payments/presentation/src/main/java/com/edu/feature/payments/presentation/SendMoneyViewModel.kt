@@ -421,6 +421,7 @@ class SendMoneyViewModel(
     }
 
     private fun continueFromAmount(): Flow<SendMoneyPartialState> = flow {
+        balanceForSubmit() ?: return@flow
         val state = uiState.value
         val account = selectedAccount() ?: return@flow
         val balance = account.balance ?: return@flow
@@ -449,7 +450,7 @@ class SendMoneyViewModel(
     private fun approve(): Flow<SendMoneyPartialState> = flow {
         val state = uiState.value
         if (state.isSubmitting || state.step != SendMoneyStep.CONFIRM) return@flow
-        val balance = selectedAccount()?.balance ?: return@flow
+        val balance = balanceForSubmit() ?: return@flow
         val check = validateAmount(state.amountInput, balance.available, balance.overdraft)
         val amount = check.amount
         if (!check.canContinue || amount == null) return@flow
@@ -487,6 +488,30 @@ class SendMoneyViewModel(
                     _effect.send(SendMoneyEffect.ShowMessage(error.asUiText()))
                 }
             }
+    }
+
+    /**
+     * The selected account's balance. After process death the accounts reload can
+     * have failed while the restored form is still on screen, so it is tried again
+     * here, and the reason is shown if it still cannot be read.
+     */
+    private suspend fun FlowCollector<SendMoneyPartialState>.balanceForSubmit(): Balance? {
+        selectedAccount()?.balance?.let { return it }
+        when (val result = getPayableAccounts()) {
+            is Result.Success -> {
+                accounts = result.data
+                selectedAccount()?.balance?.let { return it }
+                _effect.send(SendMoneyEffect.ShowMessage(UiText.StringResource(R.string.send_account_unavailable)))
+            }
+            is Result.Error -> _effect.send(
+                if (result.error == DataError.NetworkError.UNAUTHORIZED) {
+                    SendMoneyEffect.NavigateToConnectBank
+                } else {
+                    SendMoneyEffect.ShowMessage(result.error.asUiText())
+                },
+            )
+        }
+        return null
     }
 
     // --- Step 4: authorising ---------------------------------------------------

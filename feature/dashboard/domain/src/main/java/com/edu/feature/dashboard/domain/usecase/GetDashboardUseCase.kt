@@ -1,5 +1,6 @@
 package com.edu.feature.dashboard.domain.usecase
 
+import com.edu.core.domain.cache.trackingCacheUse
 import com.edu.core.domain.model.CardSummary
 import com.edu.core.domain.model.DirectDebit
 import com.edu.core.domain.model.StandingOrder
@@ -53,7 +54,7 @@ class GetDashboardUseCase(
     private val clock: Clock,
 ) {
 
-    suspend operator fun invoke(): Result<Dashboard, DataError> = coroutineScope {
+    suspend operator fun invoke(): Result<Dashboard, DataError> = trackingCacheUse { coroutineScope {
         val today = LocalDate.now(clock)
         val accountsDeferred = async { getAccountsWithBalances() }
         val cardsDeferred = async { getCardSummaries() }
@@ -117,7 +118,7 @@ class GetDashboardUseCase(
                 offlineSince = syncStatus.getOfflineSince(),
             ),
         )
-    }
+    } }
 
     private fun <T> Result<T, DataError>?.dataOrNull(): T? = (this as? Result.Success)?.data
 

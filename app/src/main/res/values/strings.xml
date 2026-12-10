@@ -2,4 +2,55 @@
     <string name="app_name">ClearSpend</string>
     <string name="splash_tagline">Your finances, clear and simple</string>
     <string name="splash_powered_by">Powered by TrueLayer</string>
+
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="try_again">Try again</string>
+
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_today">TODAY</string>
+    <string name="notifications_yesterday">YESTERDAY</string>
+    <string name="notifications_this_week">THIS WEEK</string>
+    <string name="notifications_empty_title">No notifications yet</string>
+    <string name="notifications_empty_body">Alerts about your money will appear here.</string>
+    <string name="notification_channel_name">Account alerts</string>
+    <string name="notification_channel_description">Transactions, payments and upcoming bills</string>
+    <string name="notification_public_text">You have a new account alert</string>
+
+    <string name="settings_title">Profile &amp; Settings</string>
+    <string name="settings_member_since">Member since %1$s</string>
+    <string name="settings_profile_error">Couldn\'t load your data</string>
+    <string name="settings_security">SECURITY</string>
+    <string name="settings_biometric">Biometric Login</string>
+    <string name="settings_change_pin">Change PIN</string>
+    <string name="settings_two_factor">Two-factor authentication</string>
+    <string name="settings_accounts">ACCOUNTS</string>
+    <string name="settings_connected_banks">Connected Banks</string>
+    <string name="settings_connected_banks_count">Connected Banks (%1$d)</string>
+    <string name="settings_add_bank">Add Another Bank</string>
+    <string name="settings_notifications">NOTIFICATIONS</string>
+    <string name="settings_transaction_alerts">Transaction Alerts</string>
+    <string name="settings_bill_reminders">Bill Reminders</string>
+    <string name="settings_large_alerts">Large Transaction Alerts</string>
+    <string name="settings_large_threshold">Alert me above</string>
+    <string name="settings_threshold_title">Large transaction amount</string>
+    <string name="settings_preferences">PREFERENCES</string>
+    <string name="settings_currency">Currency Display</string>
+    <string name="settings_currency_value">GBP (£)</string>
+    <string name="settings_dark_mode">Dark Mode</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_value">English</string>
+    <string name="settings_support">SUPPORT</string>
+    <string name="settings_help">Help Centre</string>
+    <string name="settings_contact">Contact Support</string>
+    <string name="settings_report_bug">Report a Bug</string>
+    <string name="settings_danger_zone">DANGER ZONE</string>
+    <string name="settings_sign_out">Sign Out</string>
+    <string name="settings_delete_account">Delete Account</string>
+    <string name="settings_sign_out_title">Sign out of ClearSpend?</string>
+    <string name="settings_sign_out_body">Your bank connection, saved payees and the data stored on this phone will be deleted.</string>
+    <string name="settings_delete_account_body">ClearSpend has no online account to delete. Sign Out removes everything stored on this phone.</string>
+    <string name="settings_not_available">Not available yet</string>
+    <string name="settings_no_screen_lock">Set up a screen lock on your phone first</string>
 </resources>

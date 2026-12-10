@@ -1,5 +1,6 @@
 package com.edu.feature.auth.data.repository
 
+import com.edu.core.domain.repository.UserInfoRepository
 import com.edu.core.domain.storage.UserPreferencesStorage
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.EmptyResult
@@ -7,7 +8,6 @@ import com.edu.core.domain.util.Result
 import com.edu.feature.auth.data.oauth.AuthUrlBuilder
 import com.edu.feature.auth.data.oauth.StateGenerator
 import com.edu.feature.auth.data.remote.AuthApi
-import com.edu.feature.auth.data.remote.UserInfoApi
 import com.edu.feature.auth.data.token.SessionTokenManager
 import com.edu.feature.auth.data.token.TokenMapper
 import com.edu.feature.auth.data.token.TokenStore
@@ -19,7 +19,7 @@ import java.time.LocalDate
 
 class AuthRepositoryImpl(
     private val authApi: AuthApi,
-    private val userInfoApi: UserInfoApi,
+    private val userInfoRepository: UserInfoRepository,
     private val tokenStore: TokenStore,
     private val tokenManager: SessionTokenManager,
     private val tokenMapper: TokenMapper,
@@ -73,10 +73,10 @@ class AuthRepositoryImpl(
 
     /** Best effort: the greeting falls back to a generic one if this fails. */
     private suspend fun cacheAccountHolderName() {
-        val info = userInfoApi.getUserInfo()
+        val info = userInfoRepository.getUserInfo()
         if (info is Result.Success) {
-            val name = info.data.results.firstOrNull()?.fullName?.trim()
-            if (!name.isNullOrEmpty()) attempt { tokenStore.saveAccountHolderName(name) }
+            val name = info.data.fullName.trim()
+            if (name.isNotEmpty()) attempt { tokenStore.saveAccountHolderName(name) }
         }
     }
 

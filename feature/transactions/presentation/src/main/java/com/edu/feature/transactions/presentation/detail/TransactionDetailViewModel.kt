@@ -1,6 +1,8 @@
 package com.edu.feature.transactions.presentation.detail
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.onError
 import com.edu.core.domain.util.onSuccess
@@ -23,6 +25,7 @@ class TransactionDetailViewModel(
     private val transactionId: String,
     private val getTransactionDetail: GetTransactionDetailUseCase,
     private val detailMapper: TransactionDetailUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<TransactionDetailUiState, TransactionDetailPartialState, TransactionDetailAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -67,6 +70,10 @@ class TransactionDetailViewModel(
 
     private fun load(): Flow<TransactionDetailPartialState> = flow {
         emit(TransactionDetailPartialState.Loading)
+        if (uiState.value.detail == null) {
+            cacheReads.read { getTransactionDetail(transactionId) }
+                ?.let { emit(TransactionDetailPartialState.DetailLoaded(detailMapper.map(it))) }
+        }
         getTransactionDetail(transactionId)
             .onSuccess { detail -> emit(TransactionDetailPartialState.DetailLoaded(detailMapper.map(detail))) }
             .onError { error ->

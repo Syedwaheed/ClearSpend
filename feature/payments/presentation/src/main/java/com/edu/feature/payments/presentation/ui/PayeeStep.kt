@@ -1,5 +1,6 @@
 package com.edu.feature.payments.presentation.ui
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.edu.core.presentation.ui.rememberEndCursorField
 import com.edu.core.presentation.designsystem.AccountTypeSavings
 import com.edu.core.presentation.designsystem.Blue
 import com.edu.core.presentation.designsystem.ErrorOnWhite
@@ -144,13 +146,19 @@ internal fun PayeeStep(state: SendMoneyUiState, onAction: (SendMoneyAction) -> U
             isError = state.payeeErrors.reference,
             tag = "payee_reference",
         )
+        // The whole row toggles, so TalkBack reads the label with the on/off state.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = state.saveAsPayee, role = Role.Switch) {
+                    onAction(SendMoneyAction.SaveAsPayeeChanged(it))
+                }
+                .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Switch(
                 checked = state.saveAsPayee,
-                onCheckedChange = { onAction(SendMoneyAction.SaveAsPayeeChanged(it)) },
+                onCheckedChange = null,
                 colors = SwitchDefaults.colors(checkedTrackColor = Blue, checkedThumbColor = Color.White),
             )
             Spacer(Modifier.width(12.dp))

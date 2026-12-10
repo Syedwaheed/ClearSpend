@@ -56,4 +56,6 @@
     <string name="send_field_error">Check this field</string>
     <string name="send_content_picker_hint">Choose account</string>
     <string name="send_quick_amount">£%1$s</string>
+    <string name="send_account_unavailable">We couldn\'t check this account. Close and try again.</string>
+    <string name="send_confirm_to">to %1$s</string>
 </resources>

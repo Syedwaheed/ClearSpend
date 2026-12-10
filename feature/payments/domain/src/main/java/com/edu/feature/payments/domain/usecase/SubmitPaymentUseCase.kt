@@ -1,5 +1,7 @@
 package com.edu.feature.payments.domain.usecase
 
+import com.edu.core.domain.model.TrackedPayment
+import com.edu.core.domain.repository.TrackedPaymentRepository
 import com.edu.core.domain.repository.UserInfoRepository
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
@@ -7,6 +9,7 @@ import com.edu.feature.payments.domain.model.PaymentCreated
 import com.edu.feature.payments.domain.model.PaymentRequest
 import com.edu.feature.payments.domain.repository.PaymentsRepository
 import java.math.BigDecimal
+import java.time.Clock
 
 /** What the user confirmed on screen 31. [sortCode] may carry dashes. */
 data class SubmitPaymentCommand(
@@ -27,6 +30,8 @@ data class SubmitPaymentCommand(
 class SubmitPaymentUseCase(
     private val userInfoRepository: UserInfoRepository,
     private val paymentsRepository: PaymentsRepository,
+    private val trackedPaymentRepository: TrackedPaymentRepository,
+    private val clock: Clock,
 ) {
     suspend operator fun invoke(
         command: SubmitPaymentCommand,
@@ -39,7 +44,7 @@ class SubmitPaymentUseCase(
         val userName = userInfo.fullName.trim().takeIf { it.isNotEmpty() }
         val userEmail = userInfo.emails.firstOrNull { it.isNotBlank() }?.trim()
         if (userName == null || userEmail == null) return Result.Error(DataError.UserError.INCOMPLETE_PROFILE)
-        return paymentsRepository.createPayment(
+        val result = paymentsRepository.createPayment(
             request = PaymentRequest(
                 amount = command.amount,
                 beneficiaryName = command.beneficiaryName.trim(),
@@ -51,5 +56,17 @@ class SubmitPaymentUseCase(
             ),
             idempotencyKey = idempotencyKey,
         )
+        // Watched by the background sync, which notifies when it is sent or fails.
+        if (result is Result.Success) {
+            trackedPaymentRepository.track(
+                TrackedPayment(
+                    paymentId = result.data.paymentId,
+                    amount = command.amount,
+                    payeeName = command.beneficiaryName.trim(),
+                    createdAt = clock.instant(),
+                ),
+            )
+        }
+        return result
     }
 }

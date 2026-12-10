@@ -1,5 +1,7 @@
 package com.edu.feature.auth.presentation.bankselection
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,6 +58,7 @@ import com.edu.core.presentation.designsystem.SurfaceVariant
 import com.edu.core.presentation.designsystem.chipShape
 import com.edu.core.presentation.ui.ObserveAsEvent
 import com.edu.core.presentation.ui.SkeletonBlock
+import com.edu.core.presentation.ui.rememberEndCursorField
 import com.edu.feature.auth.presentation.R
 import com.edu.feature.auth.presentation.components.AuthIcons
 import com.edu.feature.auth.presentation.components.BankBadge
@@ -97,13 +100,15 @@ fun BankSelectionContent(
             .statusBarsPadding(),
     ) {
         Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
+            val backLabel = stringResource(R.string.bank_select_back)
             Box(
                 modifier = Modifier
                     .size(36.dp)
                     .background(SurfaceVariant, CircleShape)
-                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.bank_select_back)) {
+                    .clickable(role = Role.Button) {
                         onAction(BankSelectionAction.BackClicked)
-                    },
+                    }
+                    .semantics { contentDescription = backLabel },
                 contentAlignment = Alignment.Center,
             ) { StrokeIcon(paths = AuthIcons.chevronBack, size = 18.dp) }
             Spacer(Modifier.height(12.dp))
@@ -163,6 +168,7 @@ fun BankSelectionContent(
 
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    val field = rememberEndCursorField(query, onQueryChange)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -173,17 +179,21 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         StrokeIcon(paths = AuthIcons.search, size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(stringResource(R.string.bank_select_search_hint), color = HintGrey, fontSize = 14.sp)
-            }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                value = field.value,
+                onValueChange = field.onValueChange,
                 singleLine = true,
                 textStyle = TextStyle(color = OnSurface, fontSize = 14.sp),
                 cursorBrush = SolidColor(Blue),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth(),
+                // The hint lives inside the field, so TalkBack reads it as the field's label.
+                decorationBox = { field ->
+                    if (query.isEmpty()) {
+                        Text(stringResource(R.string.bank_select_search_hint), color = HintGrey, fontSize = 14.sp)
+                    }
+                    field()
+                },
             )
         }
     }

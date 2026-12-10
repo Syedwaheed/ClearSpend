@@ -83,7 +83,7 @@ Fixed:
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
 | 5 — Send Money | verified | `5f87e89`, fixes `572ec34` on `feature/send-money` (merged, PR #5 → `4081a34`) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
 | 6 — Analytics | verified | `da653b8` on `feature/analytics` (pushed, PR pending) | 1308 unit tests + 16 instrumented, 0 failures | Screens 17-20. See Phase 6 section below. |
-| 7 — Polish | todo | — | — | — |
+| 7 — Polish | verified (CI run pending PR) | `feature/polish` | 1409 unit tests + 75 instrumented, 0 failures | Screens 22-23, hardening, CI, README. See Phase 7 and Final delivery below. |
 
 ## Phase 1 — re-verification (this session)
 
@@ -397,6 +397,71 @@ Built by a dispatched general-purpose subagent, then verified in this session.
   snapshot.
 - **Needs human:** live sandbox data (real direct-debit statuses and frequency
   codes) and a tap-through of the running app.
+
+## Phase 7 — Polish
+
+Built by a dispatched general-purpose subagent, then verified in this session.
+
+- **Build/test (reproduced):** `./gradlew clean build test` (includes lint) →
+  `BUILD SUCCESSFUL in 5m 14s`, 1678 actionable tasks, JUnit XML `tests=1409
+  skipped=0 failures=0 errors=0` (1308 → 1409). Local Gradle 9.8.0 wrapper.
+- **Instrumented (reproduced, headless emulator):** `connectedDebugAndroidTest`
+  → `BUILD SUCCESSFUL in 5m 50s`, 75 tests, 0 failures. Ran before the launcher
+  icon change, which touches resources only.
+- **Audit (reproduced):** no `kotlin.Result`, `.toUi(`, `Double`, `@Ignore`,
+  `Route` in features, feature → feature deps, Android imports in domain, or
+  removed assertions. `£` literals only in `@Preview` fixtures.
+- **What was built:** Notifications (22) and Profile & Settings (23); 6-hourly
+  WorkManager sync, Room-stored and system notifications, Home bell dot;
+  sign-out clears tokens, Room, preferences and in-memory caches; biometric
+  re-lock after 5 minutes; cache-first loading; CI runs `./gradlew build test`;
+  README rewritten around the payments backend.
+- **Carried-over open issues:** all six from Phases 5 and 6 fixed (Approve after
+  restore, 300s polling budget, search cursor, offline banner and empty lists,
+  sign-out snapshot, duplicate `/data/v1/info` client). CI now runs lint.
+- **Fixed during verification:** backups disabled (`allowBackup=false` plus
+  exclude rules); re-lock time was lost on API 24-27 after process death (no
+  automated test for either); launcher icon was the default Android robot.
+- **Deviations:** offline-first is a Room read then network refresh, not Room
+  Flows; Send Money is not cache-first; balance changes raise no notification;
+  Change PIN, Two-factor, Dark Mode and Support rows say "Not available yet";
+  Delete Account points to Sign Out; Connected Banks opens Accounts; a threshold
+  row appears when large alerts are on; sign-out also deletes saved payees;
+  unused `LoadingScreen` (a spinner), `SectionHeader` and `ClearSpendTopBar`
+  removed, although CLAUDE.md §9 still lists `LoadingScreen.kt`.
+- **Open (not fixed):** a sync already writing during sign-out could leave a row
+  behind; debug network logs include request URLs with account IDs.
+
+## Final delivery — 38 screenshots
+
+"Matched" means compared with the PNG by eye on emulator or test captures with
+made-up data, in this or an earlier phase. No screen was checked with live bank
+data.
+
+| Screens | Verdict | Note |
+|---|---|---|
+| 01-06 | matched | 01-06 compared in Phase 7 |
+| 07 Connecting | needs human | only the error state was seen live; loading needs a real login |
+| 08 Biometric | deviation | PIN-only emulator, no name: "Welcome back" without avatar or last login |
+| 09 Home | needs human | top and bottom match; the middle (safe to spend, money in/out, pending, upcoming) was not captured |
+| 10-12 | matched | |
+| 13-16 | matched | |
+| 17-20 | matched | Phase 6 deviations apply (20 total, status badges) |
+| 21 Card | matched | live capture with fixture data |
+| 22-23 | matched | |
+| 24-35, 37-38 | matched | rendered states from Phase 5; bank name reads "Monzo" |
+| 36 | deviation | shows the real reason `canceled`, not the mock label |
+
+## Needs you
+
+1. Open and merge the Phase 6 PR (`feature/analytics`), then the Phase 7 PR
+   (`feature/polish`, stacked on it). CI first runs when a PR is opened.
+2. Register `clearspend://callback` and `clearspend://payment-result` in the
+   TrueLayer Console, then log in with the Mock bank (john / doe).
+3. Make one real sandbox payment through the backend.
+4. On a device: scroll Home and compare it with 09, tap through Send Money, trigger a background notification,
+   check biometric unlock with a fingerprint, and do a TalkBack pass.
+5. A release signing key, if you want a distributable build.
 
 ## Needs human (cumulative)
 

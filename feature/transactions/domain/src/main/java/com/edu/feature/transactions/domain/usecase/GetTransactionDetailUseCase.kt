@@ -1,5 +1,6 @@
 package com.edu.feature.transactions.domain.usecase
 
+import com.edu.core.domain.cache.trackingCacheUse
 import com.edu.core.domain.repository.AccountRepository
 import com.edu.core.domain.repository.TransactionRepository
 import com.edu.core.domain.storage.SyncStatusStorage
@@ -29,7 +30,10 @@ class GetTransactionDetailUseCase(
     private val clock: Clock,
 ) {
 
-    suspend operator fun invoke(transactionId: String): Result<TransactionDetail, DataError> {
+    suspend operator fun invoke(transactionId: String): Result<TransactionDetail, DataError> =
+        trackingCacheUse { load(transactionId) }
+
+    private suspend fun load(transactionId: String): Result<TransactionDetail, DataError> {
         val transaction = when (val result = transactionRepository.getTransaction(transactionId)) {
             is Result.Success -> result.data
             is Result.Error -> return result

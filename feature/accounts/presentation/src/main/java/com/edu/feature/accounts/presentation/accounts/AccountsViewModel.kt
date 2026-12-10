@@ -1,6 +1,8 @@
 package com.edu.feature.accounts.presentation.accounts
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.onError
 import com.edu.core.domain.util.onSuccess
@@ -18,6 +20,7 @@ class AccountsViewModel(
     initialState: AccountsUiState,
     private val getAccountsOverview: GetAccountsOverviewUseCase,
     private val contentMapper: AccountsContentUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<AccountsUiState, AccountsPartialState, AccountsAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -63,6 +66,12 @@ class AccountsViewModel(
     private fun load(asRefresh: Boolean): Flow<AccountsPartialState> = flow {
         val refreshing = asRefresh && uiState.value.content != null
         emit(if (refreshing) AccountsPartialState.RefreshingChanged(true) else AccountsPartialState.LoadingChanged(true))
+        if (uiState.value.content == null) {
+            cacheReads.read { getAccountsOverview() }?.let {
+                emit(AccountsPartialState.ContentLoaded(contentMapper.map(it)))
+                emit(AccountsPartialState.RefreshingChanged(true))
+            }
+        }
         getAccountsOverview()
             .onSuccess { overview -> emit(AccountsPartialState.ContentLoaded(contentMapper.map(overview))) }
             .onError { error ->
