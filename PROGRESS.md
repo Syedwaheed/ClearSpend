@@ -83,7 +83,7 @@ Fixed:
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
 | 5 — Send Money | verified | `5f87e89`, fixes `572ec34` on `feature/send-money` (merged, PR #5 → `4081a34`) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
 | 6 — Analytics | verified | `da653b8` on `feature/analytics` (pushed, PR pending) | 1308 unit tests + 16 instrumented, 0 failures | Screens 17-20. See Phase 6 section below. |
-| 7 — Polish | verified (CI run pending PR) | `feature/polish` | 1409 unit tests + 75 instrumented, 0 failures | Screens 22-23, hardening, CI, README. See Phase 7 and Final delivery below. |
+| 7 — Polish | verified (CI run pending PR) | `1639229` on `feature/polish` (pushed, PR pending) | 1409 unit tests + 75 instrumented, 0 failures | Screens 22-23, hardening, CI, README. See Phase 7 and Final delivery below. |
 
 ## Phase 1 — re-verification (this session)
 
@@ -405,6 +405,9 @@ Built by a dispatched general-purpose subagent, then verified in this session.
 - **Build/test (reproduced):** `./gradlew clean build test` (includes lint) →
   `BUILD SUCCESSFUL in 5m 14s`, 1678 actionable tasks, JUnit XML `tests=1409
   skipped=0 failures=0 errors=0` (1308 → 1409). Local Gradle 9.8.0 wrapper.
+- **Clean checkout of `1639229` with the committed Gradle 9.6.1 wrapper** and the
+  CI workflow's dummy values: `./gradlew build test --no-build-cache` → `BUILD
+  SUCCESSFUL in 5m 49s`, 1652 actionable tasks executed.
 - **Instrumented (reproduced, headless emulator):** `connectedDebugAndroidTest`
   → `BUILD SUCCESSFUL in 5m 50s`, 75 tests, 0 failures. Ran before the launcher
   icon change, which touches resources only.
