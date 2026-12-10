@@ -23,6 +23,14 @@ import com.edu.feature.auth.presentation.mapper.BankUiMapper
 import com.edu.feature.auth.presentation.mapper.ConnectionErrorUiMapper
 import com.edu.feature.auth.presentation.mapper.WelcomeUiMapper
 import com.edu.core.database.dao.AccountDao
+import com.edu.feature.analytics.domain.repository.AnalyticsRepository
+import com.edu.feature.analytics.domain.usecase.GetAnalyticsReportUseCase
+import com.edu.feature.analytics.domain.usecase.GetBillsOverviewUseCase
+import com.edu.feature.analytics.presentation.analytics.AnalyticsUiState
+import com.edu.feature.analytics.presentation.bills.BillsUiState
+import com.edu.feature.analytics.presentation.di.analyticsPresentationModule
+import com.edu.feature.analytics.presentation.mapper.AnalyticsContentUiMapper
+import com.edu.feature.analytics.presentation.mapper.BillsContentUiMapper
 import com.edu.core.database.dao.BalanceDao
 import com.edu.core.database.dao.CardBalanceDao
 import com.edu.core.database.dao.CardDao
@@ -212,6 +220,41 @@ class KoinGraphTest {
         assertNotNull(koin.get<FromAccountUiMapper>())
         assertNotNull(koin.get<PaymentFailureUiMapper>())
         assertNotNull(koin.get<SendMoneyUiState>())
+    }
+
+    @Test
+    fun `Should resolve the analytics graph`() {
+        val koin = startKoin {
+            allowOverride(true)
+            androidContext(mockk<Context>(relaxed = true))
+            modules(
+                appModule,
+                networkModule,
+                coreUiModule,
+                authDataModule,
+                accountsDataModule,
+                transactionsDataModule,
+                dashboardDataModule,
+                analyticsPresentationModule,
+                module {
+                    single<SecureDataStorage> { mockk(relaxed = true) }
+                    single<UserPreferencesStorage> { mockk(relaxed = true) }
+                    single<SyncStatusStorage> { mockk(relaxed = true) }
+                    single<AccountDao> { mockk(relaxed = true) }
+                    single<TransactionDao> { mockk(relaxed = true) }
+                    single<DirectDebitDao> { mockk(relaxed = true) }
+                    single<StandingOrderDao> { mockk(relaxed = true) }
+                },
+            )
+        }.koin
+
+        assertNotNull(koin.get<AnalyticsRepository>())
+        assertNotNull(koin.get<GetAnalyticsReportUseCase>())
+        assertNotNull(koin.get<GetBillsOverviewUseCase>())
+        assertNotNull(koin.get<AnalyticsContentUiMapper>())
+        assertNotNull(koin.get<BillsContentUiMapper>())
+        assertNotNull(koin.get<AnalyticsUiState>())
+        assertNotNull(koin.get<BillsUiState>())
     }
 
     @Test

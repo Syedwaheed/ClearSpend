@@ -34,6 +34,26 @@ class DateFormatterImplTest {
     }
 }
 
+class DateFormatterImplMonthTest {
+
+    private val formatter = DateFormatterImpl(Locale.UK, Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneOffset.UTC))
+
+    @Test
+    fun `formatMonthName renders the full month`() {
+        assertEquals("September", formatter.formatMonthName(java.time.YearMonth.of(2026, 9)))
+    }
+
+    @Test
+    fun `formatDayMonth omits the current year`() {
+        assertEquals("4 Dec", formatter.formatDayMonth(java.time.LocalDate.of(2026, 12, 4)))
+    }
+
+    @Test
+    fun `formatDayMonth adds a different year`() {
+        assertEquals("1 Jan 2027", formatter.formatDayMonth(java.time.LocalDate.of(2027, 1, 1)))
+    }
+}
+
 class DateFormatterImplRelativeTest {
 
     private val now = Instant.parse("2026-09-16T14:32:00Z")

@@ -81,8 +81,8 @@ Fixed:
 | 2 — Auth + app shell | verified | `68f0184`, fix `4d8a0cd` | 226 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 1m55s) | feature:auth:domain/data/presentation + :app shell (Koin, Navigation3, deep link, biometric, splash). `4d8a0cd` fixes a core:network bypass the user caught in review — see "Fixes applied after Phase 2" below. |
 | 3 — Dashboard | verified | `7383b8a` | 603 tests, 0 failures (`./gradlew clean build test`, BUILD SUCCESSFUL in 2m51s) | Home, Accounts, Account Detail, Card + bottom nav. Pulled forward Phase 4's TransactionRepositoryImpl (Home/Account Detail need it). See Phase 3 section below. |
 | 4 — Transactions | verified | `d0c2c25` on `feature/transactions` (pushed, PR pending) | 799 tests, 0 failures (`./gradlew clean build test` → transient `:app:packageDebug` flake, rerun `./gradlew build test` → BUILD SUCCESSFUL in 1m 12s) | Screens 12-16 in feature:transactions:presentation + transactions domain use cases. First phase built on its own branch. See Phase 4 section below. |
-| 5 — Send Money | verified | `5f87e89`, fixes `572ec34` on `feature/send-money` (pushed, PR pending) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
-| 6 — Analytics | todo | — | — | — |
+| 5 — Send Money | verified | `5f87e89`, fixes `572ec34` on `feature/send-money` (merged, PR #5 → `4081a34`) | 1088 JVM/debug unit tests + 22 instrumented, 0 failures | Screens 24-38. Four defects found and fixed during verification, see Phase 5 section below. |
+| 6 — Analytics | verified | `da653b8` on `feature/analytics` (pushed, PR pending) | 1308 unit tests + 16 instrumented, 0 failures | Screens 17-20. See Phase 6 section below. |
 | 7 — Polish | todo | — | — | — |
 
 ## Phase 1 — re-verification (this session)
@@ -346,6 +346,57 @@ record, so this session ran the VERIFY and FIX steps on it.
 - **Needs human:** a real sandbox payment (not attempted this session); an
   interactive walk through the sheet in the running app (this session checked
   rendered states and tests, not an end-to-end tap-through).
+
+## Phase 6 — Analytics and Bills
+
+Built by a dispatched general-purpose subagent, then verified in this session.
+
+- **Build/test (reproduced):** `./gradlew clean build test` → `BUILD SUCCESSFUL
+  in 2m 28s`, 1678 actionable tasks. After the nav fix below, `./gradlew build
+  test` → `BUILD SUCCESSFUL in 1m 42s`. JUnit XML `tests=1308 skipped=0
+  failures=0 errors=0` (1088 → 1308). Local Gradle 9.8.0 wrapper.
+- **Clean checkout of `da653b8` with the committed Gradle 9.6.1 wrapper** (no
+  `local.properties`): `./gradlew build test` → `BUILD SUCCESSFUL in 3m 19s`,
+  1652 actionable tasks executed.
+- **Instrumented (reproduced):** `AnalyticsScreensTest` `OK (16 tests)` on
+  emulator-5554. Other modules' instrumented tests were not rerun.
+- **Audit (reproduced):** no `kotlin.Result`/`runCatching`, `.toUi(`, `Double`
+  for money (only donut geometry), `Route` in features, hand-built URLs,
+  feature → feature deps, text fields, `@Ignore`/TODO, or `now()` without the
+  injected clock. Only removed tests are the template placeholders.
+- **States:** Analytics and Bills have Skeleton, Empty, Error, Content, Offline
+  banner, an "incomplete" banner and 401 → Connect Bank.
+- **Screenshots:** 17-20 compared by the orchestrator, test-fixture data:
+  layout, colours and hierarchy match. Differences come from the fixtures, the
+  deviations below, and direct-debit status badges (required by the brief).
+- **Fix round 1:** the comparison showed the Send FAB's top cut off in the
+  shared bottom nav (Phase 3 code: `shadow()` clips by default). The pill's
+  shadow/background/border is now a layer behind the tabs. Checked by device
+  capture before and after; no automated test covers it.
+- **Also changed outside analytics:** `GetNextPaymentDateUseCase` moved to
+  core:domain (month-end dates no longer drift on Home); standing-order mapper
+  no longer reads fortnightly or week-in-month codes as weekly; bottom nav
+  labels no longer clip at ~392dp.
+- **Deviations (accepted unless the PR review says otherwise):**
+  - Standing Orders tab totals its own list (spec), although screenshot 20
+    shows the direct-debit total.
+  - **To confirm:** Analytics and Bills cover ALL accounts, Home only the
+    primary one, so "money out" can differ, and transfers between own accounts
+    count in both money in and money out.
+  - The tile is "Bills" (includes bill payments) with caption "N active Direct
+    Debits". Only active direct debits are totalled, treated as monthly.
+  - Standing-order rows have no status badge and show the reference. Unknown
+    frequencies are left out of the total, with a note.
+  - Switcher offers the current month and five before it. Categories are sorted
+    by amount. Top merchants skips debits without `merchant_name`.
+  - Current month (follows spec, may mislead): change % compares a partial
+    month with a full one; "per day" divides by all days in the month.
+- **Open issues (Phase 7):** with parallel reads the last one sets the offline
+  flag, so the offline banner can be missed; offline, a truly empty list looks
+  like a failed load; sign-out must also clear `AnalyticsRepository`'s in-memory
+  snapshot.
+- **Needs human:** live sandbox data (real direct-debit statuses and frequency
+  codes) and a tap-through of the running app.
 
 ## Needs human (cumulative)
 

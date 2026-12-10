@@ -3,7 +3,7 @@ package com.edu.feature.dashboard.domain.usecase
 import com.edu.core.domain.model.DirectDebit
 import com.edu.core.domain.model.DirectDebitStatus
 import com.edu.core.domain.model.StandingOrder
-import com.edu.core.domain.model.StandingOrderFrequency
+import com.edu.core.domain.usecase.GetNextPaymentDateUseCase
 import com.edu.feature.dashboard.domain.model.UpcomingPayment
 import com.edu.feature.dashboard.domain.model.UpcomingPaymentType
 import java.time.Clock
@@ -18,6 +18,7 @@ import java.time.temporal.ChronoUnit
  */
 class GetUpcomingPaymentsUseCase(
     private val clock: Clock,
+    private val getNextPaymentDate: GetNextPaymentDateUseCase = GetNextPaymentDateUseCase(),
 ) {
 
     operator fun invoke(
@@ -30,26 +31,17 @@ class GetUpcomingPaymentsUseCase(
             if (dd.status != DirectDebitStatus.ACTIVE) return@mapNotNull null
             val amount = dd.previousPaymentAmount ?: return@mapNotNull null
             val previous = dd.previousPaymentTimestamp?.atZone(clock.zone)?.toLocalDate() ?: return@mapNotNull null
-            var next = previous.plusMonths(1)
-            while (next.isBefore(today)) next = next.plusMonths(1)
+            val next = getNextPaymentDate.forDirectDebit(previous, today)
             UpcomingPayment(dd.directDebitId, dd.name, UpcomingPaymentType.DIRECT_DEBIT, amount.abs(), next, daysBetween(today, next))
         }
         val fromStandingOrders = standingOrders.mapNotNull { so ->
-            var next = so.nextPaymentDate ?: return@mapNotNull null
-            while (next.isBefore(today)) next = advance(next, so.frequency) ?: return@mapNotNull null
+            val scheduled = so.nextPaymentDate ?: return@mapNotNull null
+            val next = getNextPaymentDate.forStandingOrder(scheduled, so.frequency, today) ?: return@mapNotNull null
             UpcomingPayment(so.standingOrderId, so.payee, UpcomingPaymentType.STANDING_ORDER, so.nextPaymentAmount.abs(), next, daysBetween(today, next))
         }
         return (fromDirectDebits + fromStandingOrders)
             .sortedWith(compareBy<UpcomingPayment> { it.dueDate }.thenByDescending { it.amount })
             .take(limit)
-    }
-
-    /** A stale `next_payment_date` is rolled forward by the order's frequency; unknown cadences are dropped. */
-    private fun advance(date: LocalDate, frequency: StandingOrderFrequency): LocalDate? = when (frequency) {
-        StandingOrderFrequency.WEEKLY -> date.plusWeeks(1)
-        StandingOrderFrequency.MONTHLY -> date.plusMonths(1)
-        StandingOrderFrequency.ANNUALLY -> date.plusYears(1)
-        StandingOrderFrequency.OTHER -> null
     }
 
     private fun daysBetween(from: LocalDate, to: LocalDate): Int = ChronoUnit.DAYS.between(from, to).toInt()

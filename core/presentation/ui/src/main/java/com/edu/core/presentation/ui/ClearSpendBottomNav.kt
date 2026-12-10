@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -72,12 +73,18 @@ fun ClearSpendBottomNav(
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 14.dp),
     ) {
+        // The pill is its own layer behind the tabs: a border on the Row would be drawn over the
+        // raised Send FAB, and shadow() clips its content by default, cutting the FAB's top off.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .shadow(elevation = 14.dp, shape = RoundedCornerShape(26.dp), spotColor = Navy.copy(alpha = 0.25f))
+                .background(Surface, RoundedCornerShape(26.dp))
+                .border(1.dp, Outline, RoundedCornerShape(26.dp)),
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(elevation = 14.dp, shape = RoundedCornerShape(26.dp), spotColor = Navy.copy(alpha = 0.25f))
-                .background(Surface, RoundedCornerShape(26.dp))
-                .border(1.dp, Outline, RoundedCornerShape(26.dp))
                 .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
@@ -113,7 +120,9 @@ private fun RegularTab(
                 .background(if (isSelected) Blue.copy(alpha = 0.1f) else Color.Transparent, RoundedCornerShape(20.dp))
                 .clickable(role = Role.Tab, onClick = onClick)
                 .semantics { selected = isSelected }
-                .padding(horizontal = if (isSelected) 16.dp else 12.dp, vertical = 8.dp),
+                // A minimum width rather than wide padding, so the longest label fits its slot.
+                .widthIn(min = 72.dp)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Icon(imageVector = tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(21.dp))
@@ -123,6 +132,8 @@ private fun RegularTab(
                 fontSize = 10.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 color = color,
+                // Material's default 0.5sp tracking clips "Transactions" on ~390dp screens.
+                letterSpacing = 0.sp,
                 maxLines = 1,
             )
         }
