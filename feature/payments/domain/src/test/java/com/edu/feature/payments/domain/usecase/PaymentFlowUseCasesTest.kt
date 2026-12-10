@@ -1,5 +1,7 @@
 package com.edu.feature.payments.domain.usecase
 
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.minutes
 import app.cash.turbine.test
 import com.edu.core.domain.model.AccountType
 import com.edu.core.domain.model.TransactionCategory
@@ -7,6 +9,7 @@ import com.edu.core.domain.model.UserInfo
 import com.edu.core.domain.repository.AccountRepository
 import com.edu.core.domain.repository.BalanceRepository
 import com.edu.core.domain.repository.TransactionRepository
+import com.edu.core.domain.repository.TrackedPaymentRepository
 import com.edu.core.domain.repository.UserInfoRepository
 import com.edu.core.domain.usecase.GetAccountsWithBalancesUseCase
 import com.edu.core.domain.util.DataError
@@ -223,7 +226,9 @@ class SubmitPaymentUseCaseTest {
 
     private val userInfo: UserInfoRepository = mockk()
     private val payments: PaymentsRepository = mockk()
-    private val submit = SubmitPaymentUseCase(userInfo, payments)
+    private val CLOCK = java.time.Clock.fixed(java.time.Instant.parse("2026-09-16T12:00:00Z"), java.time.ZoneOffset.UTC)
+    private val tracked: TrackedPaymentRepository = mockk(relaxed = true)
+    private val submit = SubmitPaymentUseCase(userInfo, payments, tracked, CLOCK)
     private val created = PaymentCreated("pay_1", "token", PaymentStatus.AUTHORIZATION_REQUIRED, true)
     private val command = SubmitPaymentCommand(BigDecimal("20.00"), " Mr John Smith ", "04-06-68", "00000000", " Rent June ")
 
@@ -236,6 +241,16 @@ class SubmitPaymentUseCaseTest {
         submit(command, "key-1")
 
         assertEquals("Waheed Shah" to "w@example.com", request.captured.userName to request.captured.userEmail)
+    }
+
+    @Test
+    fun `Should track the created payment for the background sync`() = runTest {
+        coEvery { userInfo.getUserInfo() } returns Result.Success(UserInfo("Waheed Shah", listOf("w@example.com")))
+        coEvery { payments.createPayment(any(), any()) } returns Result.Success(created)
+
+        submit(command, "key-1")
+
+        coVerify(exactly = 1) { tracked.track(match { it.paymentId == created.paymentId && it.amount == command.amount }) }
     }
 
     @Test
@@ -424,5 +439,21 @@ class ObservePaymentStatusUseCaseTest {
             assertEquals(Result.Error(DataError.NetworkError.REQUEST_TIMEOUT), awaitItem())
             awaitComplete()
         }
+    }
+
+    @Test
+    fun `Should count request time against the polling budget`() = runTest {
+        coEvery { payments.getPaymentStatus("pay_1") } coAnswers {
+            delay(4_000)
+            update(PaymentStatus.AUTHORIZING)
+        }
+
+        observe()("pay_1").test(timeout = 1.minutes) {
+            awaitItem()
+            awaitItem()
+            awaitComplete()
+        }
+
+        assertEquals(10_000L, currentTime)
     }
 }

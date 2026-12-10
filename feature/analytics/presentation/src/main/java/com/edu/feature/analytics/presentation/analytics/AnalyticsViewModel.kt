@@ -1,6 +1,8 @@
 package com.edu.feature.analytics.presentation.analytics
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import com.edu.core.presentation.ui.state.MviViewModel
@@ -27,6 +29,7 @@ class AnalyticsViewModel(
     private val analyticsRepository: AnalyticsRepository,
     private val getAnalyticsReport: GetAnalyticsReportUseCase,
     private val contentMapper: AnalyticsContentUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<AnalyticsUiState, AnalyticsPartialState, AnalyticsAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -78,6 +81,11 @@ class AnalyticsViewModel(
 
     private fun reload(): Flow<AnalyticsPartialState> = flow {
         emit(AnalyticsPartialState.LoadStarted)
+        val monthKey = uiState.value.selectedMonthKey
+        cacheReads.read { analyticsRepository.getAnalyticsData(forceRefresh = true) }?.let { data ->
+            val report = getAnalyticsReport(data, monthKey?.let(YearMonth::parse))
+            emit(AnalyticsPartialState.ReportLoaded(contentMapper.map(report)))
+        }
         emitReport(uiState.value.selectedMonthKey, forceRefresh = true)
     }
 

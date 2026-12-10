@@ -146,7 +146,7 @@ private fun TransactionRowPreview() {
     ClearSpendTheme {
         TransactionRow(
             TransactionUi(
-                "t", "Tesco", "", "-£39.99", 0xFFE03B3B.toInt(), true, "", "", 0xFF2D6EF5.toInt(), null, false,
+                "t", "Grocer", "", "-£10.00", 0xFFE03B3B.toInt(), true, "", "", 0xFF2D6EF5.toInt(), null, false,
                 initial = "T", compactSubtitle = "Shopping · Today",
             ),
             onClick = {},

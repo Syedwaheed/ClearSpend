@@ -52,6 +52,7 @@ val accountsPresentationModule = module {
             accountId = params.get(),
             getAccountDetail = get(),
             detailMapper = get(),
+            cacheReads = get(),
         )
     }
     viewModel {

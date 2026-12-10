@@ -1,6 +1,8 @@
 package com.edu.feature.accounts.presentation.detail
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.onError
 import com.edu.core.domain.util.onSuccess
@@ -21,6 +23,7 @@ class AccountDetailViewModel(
     private val accountId: String,
     private val getAccountDetail: GetAccountDetailUseCase,
     private val detailMapper: AccountDetailUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<AccountDetailUiState, AccountDetailPartialState, AccountDetailAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -67,6 +70,10 @@ class AccountDetailViewModel(
 
     private fun load(): Flow<AccountDetailPartialState> = flow {
         emit(AccountDetailPartialState.Loading)
+        if (uiState.value.detail == null) {
+            cacheReads.read { getAccountDetail(accountId) }
+                ?.let { emit(AccountDetailPartialState.DetailLoaded(detailMapper.map(it))) }
+        }
         getAccountDetail(accountId)
             .onSuccess { detail -> emit(AccountDetailPartialState.DetailLoaded(detailMapper.map(detail))) }
             .onError { error ->

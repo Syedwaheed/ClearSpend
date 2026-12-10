@@ -80,7 +80,7 @@ val authPresentationModule = module {
             initialState = get(),
             getLoginProfile = get(),
             recordSuccessfulLogin = get(),
-            authRepository = get(),
+            signOut = get(),
             availabilityChecker = get(),
             welcomeMapper = get(),
         )

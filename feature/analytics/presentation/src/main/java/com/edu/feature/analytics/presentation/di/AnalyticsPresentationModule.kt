@@ -61,6 +61,7 @@ val analyticsPresentationModule = module {
             analyticsRepository = get(),
             getAnalyticsReport = get(),
             contentMapper = get(),
+            cacheReads = get(),
         )
     }
     viewModel {
@@ -70,6 +71,7 @@ val analyticsPresentationModule = module {
             analyticsRepository = get(),
             getBillsOverview = get(),
             contentMapper = get(),
+            cacheReads = get(),
         )
     }
 }

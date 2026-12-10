@@ -54,6 +54,8 @@ val dashboardPresentationModule = module {
             initialState = get(),
             getDashboard = get(),
             contentMapper = get(),
+            notificationRepository = get(),
+            cacheReads = get(),
         )
     }
 }

@@ -6,6 +6,7 @@
     <string name="home_greeting_with_name">%1$s, %2$s</string>
     <string name="home_avatar_description">Profile and settings</string>
     <string name="home_notifications_description">Notifications</string>
+    <string name="home_notifications_unread_description">Notifications, unread</string>
     <string name="home_balance_unavailable">Balance unavailable</string>
 
     <string name="home_connect_another_bank">Connect another bank</string>

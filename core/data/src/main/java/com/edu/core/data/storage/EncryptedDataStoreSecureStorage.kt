@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.io.encoding.Base64
 import kotlin.jvm.java
+import timber.log.Timber
 
 
 private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -100,7 +101,8 @@ class EncryptedDataStoreSecureStorage(
             val decrypted = aead.decrypt(decoded, null)
             String(decrypted)
         } catch (e: Exception) {
-            e.printStackTrace()
+            // No exception detail: it comes from the decryption of a token or secret.
+            Timber.w("A stored value could not be decrypted")
             null
         }
     }

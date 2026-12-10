@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -13,6 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -23,24 +27,26 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # local.properties is git-ignored, so CI recreates it (sandbox only).
+      # local.properties is git-ignored. CI needs no real credentials: nothing here
+      # talks to TrueLayer or the payments backend, so dummy values are enough.
       - name: Create local.properties
         run: |
           {
-            echo "TRUELAYER_CLIENT_ID=${{ secrets.TRUELAYER_CLIENT_ID }}"
-            echo "TRUELAYER_CLIENT_SECRET=${{ secrets.TRUELAYER_CLIENT_SECRET }}"
+            echo "TRUELAYER_CLIENT_ID=sandbox-ci-dummy"
+            echo "TRUELAYER_CLIENT_SECRET=ci-dummy-secret"
             echo "TRUELAYER_REDIRECT_URI=clearspend://callback"
             echo "TRUELAYER_SANDBOX=true"
+            echo "BACKEND_API_KEY=ci-dummy-key"
           } > local.properties
 
-      - name: Unit tests
-        run: ./gradlew test
-
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+      # build covers compile, lint and unit tests for every variant.
+      - name: Build and test
+        run: ./gradlew build test
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-reports
-          path: "**/build/reports/tests/"
+          name: reports
+          path: |
+            **/build/reports/tests/
+            **/build/reports/lint-results-*.html

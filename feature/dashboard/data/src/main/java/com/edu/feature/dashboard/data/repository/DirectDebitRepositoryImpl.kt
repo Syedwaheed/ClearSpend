@@ -20,6 +20,7 @@ class DirectDebitRepositoryImpl(
 
     override suspend fun getDirectDebits(accountId: String): Result<List<DirectDebit>, DataError> = networkFirstList(
         syncStatus = syncStatus,
+        cacheKey = "direct_debits/$accountId",
         fetch = { api.getDirectDebits(accountId).map { envelope -> envelope.results.mapNotNull { mapper.toDomain(accountId, it) } } },
         saveToCache = { list -> directDebitDao.replaceAll(accountId, list.map(mapper::toEntity)) },
         readCache = { directDebitDao.getDirectDebits(accountId).map(mapper::fromEntity) },

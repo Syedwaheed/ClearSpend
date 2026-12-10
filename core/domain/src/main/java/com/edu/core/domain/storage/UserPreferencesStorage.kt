@@ -18,4 +18,7 @@ interface UserPreferencesStorage {
     /** Set once the user finishes (or skips) onboarding screens 02-04. */
     suspend fun setOnboardingCompleted(completed: Boolean)
     fun observeOnboardingCompleted(): Flow<Boolean>
+
+    /** The day a bank was first connected on this device ("Member since" on Profile). */
+    fun observeMemberSinceEpochDay(): Flow<Long?> = observeConsentDateEpochDay()
 }

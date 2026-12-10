@@ -59,6 +59,10 @@ import com.edu.feature.dashboard.presentation.di.dashboardPresentationModule
 import com.edu.feature.dashboard.presentation.home.DashboardUiState
 import com.edu.feature.dashboard.presentation.mapper.DashboardContentUiMapper
 import com.edu.core.database.dao.SavedPayeeDao
+import com.edu.core.database.dao.NotificationDao
+import com.edu.core.database.dao.TrackedPaymentDao
+import com.edu.core.domain.repository.NotificationRepository
+import com.edu.core.domain.repository.PaymentStatusLookup
 import com.edu.feature.payments.data.di.paymentsDataModule
 import com.edu.feature.payments.data.fake.FakePaymentsApi
 import com.edu.feature.payments.data.remote.BackendPaymentsApi
@@ -106,9 +110,11 @@ class KoinGraphTest {
                 coreUiModule,
                 authDataModule,
                 authPresentationModule,
+                accountsDataModule,
                 module {
                     single<SecureDataStorage> { mockk(relaxed = true) }
                     single<UserPreferencesStorage> { mockk(relaxed = true) }
+                    single<SyncStatusStorage> { mockk(relaxed = true) }
                 },
             )
         }.koin
@@ -156,6 +162,7 @@ class KoinGraphTest {
                     single<TransactionDao> { mockk(relaxed = true) }
                     single<DirectDebitDao> { mockk(relaxed = true) }
                     single<StandingOrderDao> { mockk(relaxed = true) }
+                    single<NotificationDao> { mockk(relaxed = true) }
                 },
             )
         }.koin
@@ -176,6 +183,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<AccountDetailUiMapper>())
         assertNotNull(koin.get<DashboardUiState>())
         assertNotNull(koin.get<AccountsUiState>())
+        assertNotNull(koin.get<NotificationRepository>())
     }
 
     @Test
@@ -202,6 +210,7 @@ class KoinGraphTest {
                     single<CardBalanceDao> { mockk(relaxed = true) }
                     single<TransactionDao> { mockk(relaxed = true) }
                     single<SavedPayeeDao> { mockk(relaxed = true) }
+                    single<TrackedPaymentDao> { mockk(relaxed = true) }
                 },
             )
         }.koin
@@ -220,6 +229,7 @@ class KoinGraphTest {
         assertNotNull(koin.get<FromAccountUiMapper>())
         assertNotNull(koin.get<PaymentFailureUiMapper>())
         assertNotNull(koin.get<SendMoneyUiState>())
+        assertNotNull(koin.get<PaymentStatusLookup>())
     }
 
     @Test

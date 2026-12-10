@@ -1,5 +1,6 @@
 package com.edu.feature.accounts.domain.usecase
 
+import com.edu.core.domain.cache.trackingCacheUse
 import com.edu.core.domain.storage.SyncStatusStorage
 import com.edu.core.domain.usecase.GetCardSummariesUseCase
 import com.edu.core.domain.util.DataError
@@ -15,7 +16,7 @@ class GetPrimaryCardUseCase(
     private val syncStatus: SyncStatusStorage,
 ) {
 
-    suspend operator fun invoke(): Result<CardDetail, DataError> =
+    suspend operator fun invoke(): Result<CardDetail, DataError> = trackingCacheUse {
         when (val result = getCardSummaries()) {
             is Result.Error -> result
             is Result.Success -> {
@@ -24,6 +25,7 @@ class GetPrimaryCardUseCase(
                 Result.Success(CardDetail(primary, syncStatus.getOfflineSince()))
             }
         }
+    }
 
     private companion object {
         const val CREDIT = "CREDIT"

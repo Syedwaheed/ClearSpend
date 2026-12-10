@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.edu.feature.auth.domain.model.LoginProfile
 import com.edu.feature.auth.domain.repository.AuthRepository
+import com.edu.feature.auth.domain.usecase.SignOutUseCase
 import com.edu.feature.auth.domain.usecase.GetLoginProfileUseCase
 import com.edu.feature.auth.domain.usecase.RecordSuccessfulLoginUseCase
 import com.edu.feature.auth.presentation.fake.FakeWelcomeUiMapper
@@ -50,7 +51,7 @@ class BiometricViewModelTest {
         initialState = initialState,
         getLoginProfile = getLoginProfile,
         recordSuccessfulLogin = recordSuccessfulLogin,
-        authRepository = authRepository,
+        signOut = SignOutUseCase(authRepository, emptyList()),
         availabilityChecker = { availability },
         welcomeMapper = FakeWelcomeUiMapper(),
     )

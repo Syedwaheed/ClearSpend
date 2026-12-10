@@ -1,6 +1,8 @@
 package com.edu.feature.analytics.presentation.bills
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import com.edu.core.presentation.ui.state.MviViewModel
@@ -20,6 +22,7 @@ class BillsViewModel(
     private val analyticsRepository: AnalyticsRepository,
     private val getBillsOverview: GetBillsOverviewUseCase,
     private val contentMapper: BillsContentUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<BillsUiState, BillsPartialState, BillsAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -48,6 +51,8 @@ class BillsViewModel(
 
     private fun load(): Flow<BillsPartialState> = flow {
         emit(BillsPartialState.LoadStarted)
+        cacheReads.read { analyticsRepository.getRecurringPayments() }
+            ?.let { emit(BillsPartialState.BillsLoaded(contentMapper.map(getBillsOverview(it)))) }
         when (val result = analyticsRepository.getRecurringPayments()) {
             is Result.Success -> emit(BillsPartialState.BillsLoaded(contentMapper.map(getBillsOverview(result.data))))
             is Result.Error -> {

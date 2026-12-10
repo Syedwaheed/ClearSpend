@@ -7,4 +7,5 @@ sealed interface DashboardPartialState {
     data class RefreshingChanged(val isRefreshing: Boolean) : DashboardPartialState
     data class ContentLoaded(val content: DashboardContentUi) : DashboardPartialState
     data object LoadFailed : DashboardPartialState
+    data class UnreadChanged(val hasUnread: Boolean) : DashboardPartialState
 }

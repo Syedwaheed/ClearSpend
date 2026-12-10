@@ -47,6 +47,7 @@ val transactionsPresentationModule = module {
             filterMapper = get(),
             contentMapper = get(),
             accountOptionMapper = get(),
+            cacheReads = get(),
         )
     }
     viewModel { params ->
@@ -56,6 +57,7 @@ val transactionsPresentationModule = module {
             transactionId = params.get(),
             getTransactionDetail = get(),
             detailMapper = get(),
+            cacheReads = get(),
         )
     }
 }

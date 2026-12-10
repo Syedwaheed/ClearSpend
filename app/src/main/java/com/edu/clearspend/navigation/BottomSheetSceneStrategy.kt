@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
 import androidx.navigation3.runtime.NavEntry
+import com.edu.core.presentation.designsystem.Surface
 import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.get
 import androidx.navigation3.runtime.metadata
@@ -39,6 +40,8 @@ internal data class BottomSheetScene<T : Any>(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             properties = properties,
             shape = bottomSheetShape,
+            // The design's white, not Material's tinted sheet container.
+            containerColor = Surface,
         ) {
             CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
                 entry.Content()
