@@ -15,4 +15,5 @@ dependencies {
     implementation(libs.androidx.datastore.preference)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
 }

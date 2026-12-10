@@ -79,7 +79,7 @@ fun BalanceCard(
 private fun BalanceCardPreview() {
     ClearSpendTheme {
         BalanceCard(
-            BalanceUi("a", "£44.01", "£2.00", "£100.00", true, "16 Sep 2026", "£100.00", "just now"),
+            BalanceUi("a", "£100.00", "£90.00", "£50.00", true, "16 Sep 2026", "£100.00", "just now"),
         )
     }
 }

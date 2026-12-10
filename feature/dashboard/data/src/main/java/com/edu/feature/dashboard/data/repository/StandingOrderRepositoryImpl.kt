@@ -20,6 +20,7 @@ class StandingOrderRepositoryImpl(
 
     override suspend fun getStandingOrders(accountId: String): Result<List<StandingOrder>, DataError> = networkFirstList(
         syncStatus = syncStatus,
+        cacheKey = "standing_orders/$accountId",
         fetch = { api.getStandingOrders(accountId).map { envelope -> envelope.results.mapNotNull { mapper.toDomain(accountId, it) } } },
         saveToCache = { list -> standingOrderDao.replaceAll(accountId, list.map(mapper::toEntity)) },
         readCache = { standingOrderDao.getStandingOrders(accountId).map(mapper::fromEntity) },

@@ -20,6 +20,7 @@ import com.edu.feature.payments.presentation.sdk.TrueLayerPaymentsSdk
 import com.edu.feature.transactions.data.di.transactionsDataModule
 import com.edu.feature.transactions.presentation.di.transactionsPresentationModule
 import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.workmanager.koin.workManagerFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +35,7 @@ class ClearSpendApp : Application() {
         if (BuildConfig.DEBUG) Timber.plant(Timber.DebugTree())
         startKoin {
             androidContext(this@ClearSpendApp)
+            workManagerFactory()
             modules(
                 appModule,
                 networkModule,

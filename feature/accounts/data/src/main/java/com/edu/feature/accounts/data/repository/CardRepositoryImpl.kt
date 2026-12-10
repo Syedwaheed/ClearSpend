@@ -25,6 +25,7 @@ class CardRepositoryImpl(
 
     override suspend fun getCards(): Result<List<Card>, DataError> = networkFirstList(
         syncStatus = syncStatus,
+        cacheKey = "cards",
         fetch = { api.getCards().map { envelope -> envelope.results.map(mapper::toDomain) } },
         saveToCache = { cards -> cardDao.replaceAll(cards.map(mapper::toEntity)) },
         readCache = { cardDao.getCards().map(mapper::fromEntity) },

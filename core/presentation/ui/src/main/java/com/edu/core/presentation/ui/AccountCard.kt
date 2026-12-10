@@ -97,7 +97,7 @@ private fun AccountCardPreview() {
     ClearSpendTheme {
         Row {
             val account = AccountUi("a", "Transaction Account", "GBP", null, "•••• 0000", "01-21-31", "Mock", null, "CURRENT", 0)
-            AccountCard(account, onClick = {}, balance = BalanceUi("a", "£44.01", "£2.00", null, false, ""))
+            AccountCard(account, onClick = {}, balance = BalanceUi("a", "£100.00", "£90.00", null, false, ""))
             Spacer(Modifier.width(12.dp))
             AccountCard(account, onClick = {}, highlighted = true)
         }

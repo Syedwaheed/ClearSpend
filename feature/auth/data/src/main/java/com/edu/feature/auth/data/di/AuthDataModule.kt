@@ -8,8 +8,6 @@ import com.edu.feature.auth.data.oauth.SecureRandomStateGenerator
 import com.edu.feature.auth.data.oauth.StateGenerator
 import com.edu.feature.auth.data.remote.AuthApi
 import com.edu.feature.auth.data.remote.TrueLayerAuthApi
-import com.edu.feature.auth.data.remote.TrueLayerUserInfoApi
-import com.edu.feature.auth.data.remote.UserInfoApi
 import com.edu.feature.auth.data.token.SessionTokenManager
 import com.edu.feature.auth.data.token.TokenMapper
 import com.edu.feature.auth.data.token.TokenStore
@@ -22,8 +20,7 @@ val AUTH_HTTP_CLIENT = named("truelayer_auth_http_client")
 
 /**
  * Auth plumbing (not repositories — those are bound in :app's appModule).
- * Requires a `TrueLayerAuthConfig`, `SecureDataStorage`, `Clock` and the
- * Data API `HttpClient` from the graph.
+ * Requires a `TrueLayerAuthConfig`, `SecureDataStorage` and `Clock` from the graph.
  */
 val authDataModule = module {
     single<HttpClient>(AUTH_HTTP_CLIENT) {
@@ -31,7 +28,6 @@ val authDataModule = module {
         buildUnauthenticatedHttpClient(baseUrl = authBaseUrl)
     }
     single<AuthApi> { TrueLayerAuthApi(httpClient = get(AUTH_HTTP_CLIENT), config = get()) }
-    single<UserInfoApi> { TrueLayerUserInfoApi(dataHttpClient = get()) }
     single { TokenStore(secureStorage = get()) }
     single { TokenMapper(clock = get()) }
     single { SessionTokenManager(tokenStore = get(), authApi = get(), tokenMapper = get(), clock = get()) }

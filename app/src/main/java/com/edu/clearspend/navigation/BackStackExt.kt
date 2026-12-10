@@ -67,3 +67,25 @@ internal fun List<NavKey>.currentTabIndex(): Int {
 
 internal fun List<NavKey>.showsBottomNav(): Boolean =
     lastOrNull { it != Route.SendMoney } in bottomNavRoutes
+
+/** Whether the main app (rooted at Home) is open and not already behind the lock. */
+internal fun List<NavKey>.needsLock(): Boolean =
+    Route.Dashboard in this && lastOrNull() != Route.BiometricLogin && lastOrNull() != Route.Connecting
+
+/** After a successful unlock: back to where the user was, or Home at start-up. */
+internal fun MutableList<NavKey>.unlock() {
+    if (size > 1 && lastOrNull() == Route.BiometricLogin) removeAt(lastIndex) else replaceAll(Route.Dashboard)
+}
+
+/** The screen under the Send sheet, if it is showing. */
+private fun List<NavKey>.visibleScreen(): NavKey? = lastOrNull { it != Route.SendMoney }
+
+/** Screens whose top is navy, so the status-bar icons must be white. */
+internal fun List<NavKey>.hasNavyTop(): Boolean = when (visibleScreen()) {
+    Route.Splash, Route.Onboarding, Route.ConnectBank, Route.Connecting, Route.BiometricLogin -> true
+    else -> keepsNavyStatusBar()
+}
+
+/** Navy-headed screens that scroll, where the status bar keeps its own navy strip. */
+internal fun List<NavKey>.keepsNavyStatusBar(): Boolean =
+    visibleScreen().let { it == Route.Dashboard || it is Route.TransactionDetail }

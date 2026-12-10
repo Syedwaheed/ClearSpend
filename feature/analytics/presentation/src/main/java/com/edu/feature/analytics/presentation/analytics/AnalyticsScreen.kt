@@ -1,5 +1,9 @@
 package com.edu.feature.analytics.presentation.analytics
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,7 +90,9 @@ import com.edu.feature.analytics.presentation.model.TrendMonthUi
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Room for the floating bottom nav (≈80dp) plus the raised Send FAB. */
-private val BottomNavClearance = 112.dp
+/** The floating nav sits above the system navigation bar, so both heights are cleared. */
+private val BottomNavClearance: Dp
+    @Composable get() = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 private val SpendOnNavy = Color(0xFFFF8080)
 private val TrendIn = Color(0xFF00C4A0)
 private val BillsOrange = Color(0xFFFF8A3D)

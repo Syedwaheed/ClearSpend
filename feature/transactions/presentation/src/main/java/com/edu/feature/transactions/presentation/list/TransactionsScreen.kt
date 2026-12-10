@@ -1,5 +1,8 @@
 package com.edu.feature.transactions.presentation.list
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,6 +88,7 @@ import com.edu.core.presentation.ui.EmptyStateScreen
 import com.edu.core.presentation.ui.ErrorScreen
 import com.edu.core.presentation.ui.ObserveAsEvent
 import com.edu.core.presentation.ui.OfflineBanner
+import com.edu.core.presentation.ui.rememberEndCursorField
 import com.edu.core.presentation.ui.SkeletonBlock
 import com.edu.core.presentation.ui.TransactionRow
 import com.edu.core.presentation.ui.dashedBorder
@@ -99,7 +103,9 @@ import com.edu.feature.transactions.presentation.model.TransactionsSummaryUi
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Room for the floating bottom nav (≈80dp) plus the raised Send FAB. */
-private val BottomNavClearance = 112.dp
+/** The floating nav sits above the system navigation bar, so both heights are cleared. */
+private val BottomNavClearance: Dp
+    @Composable get() = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 private val PendingBorder = Color(0x66D98200)
 private val PendingDivider = Color(0x26D98200)
 private val PendingBackground = Color(0x0DFFB020)
@@ -412,6 +418,7 @@ private fun DailyBars(summary: TransactionsSummaryUi) {
 
 @Composable
 private fun SearchField(text: String, onTextChange: (String) -> Unit, onClear: () -> Unit) {
+    val field = rememberEndCursorField(text, onTextChange)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -423,17 +430,21 @@ private fun SearchField(text: String, onTextChange: (String) -> Unit, onClear: (
         Icon(Icons.Outlined.Search, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f)) {
-            if (text.isEmpty()) {
-                Text(stringResource(R.string.transactions_search_hint), color = OnSurfaceVariant, fontSize = 14.sp, maxLines = 1)
-            }
             BasicTextField(
-                value = text,
-                onValueChange = onTextChange,
+                value = field.value,
+                onValueChange = field.onValueChange,
                 singleLine = true,
                 textStyle = TextStyle(color = OnSurface, fontSize = 14.sp),
                 cursorBrush = SolidColor(Blue),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().testTag(TransactionsTestTags.SEARCH),
+                // The hint lives inside the field, so TalkBack reads it as the field's label.
+                decorationBox = { field ->
+                    if (text.isEmpty()) {
+                        Text(stringResource(R.string.transactions_search_hint), color = OnSurfaceVariant, fontSize = 14.sp, maxLines = 1)
+                    }
+                    field()
+                },
             )
         }
         if (text.isNotEmpty()) {

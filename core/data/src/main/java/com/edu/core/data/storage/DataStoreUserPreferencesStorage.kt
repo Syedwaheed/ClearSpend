@@ -15,6 +15,7 @@ private object PreferenceKeys {
     val BIOMETRIC_ENABLED = booleanPreferencesKey("biometric_enabled")
     val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+    val MEMBER_SINCE_EPOCH_DAY = longPreferencesKey("member_since_epoch_day")
 }
 
 class DataStoreUserPreferencesStorage(
@@ -22,7 +23,12 @@ class DataStoreUserPreferencesStorage(
 ) : UserPreferencesStorage {
 
     override suspend fun setConsentDateEpochDay(epochDay: Long) {
-        dataStore.edit { it[PreferenceKeys.CONSENT_DATE_EPOCH_DAY] = epochDay }
+        dataStore.edit {
+            // Renewing consent moves the consent date but not "member since".
+            val memberSince = it[PreferenceKeys.MEMBER_SINCE_EPOCH_DAY] ?: it[PreferenceKeys.CONSENT_DATE_EPOCH_DAY]
+            it[PreferenceKeys.MEMBER_SINCE_EPOCH_DAY] = memberSince ?: epochDay
+            it[PreferenceKeys.CONSENT_DATE_EPOCH_DAY] = epochDay
+        }
     }
 
     override fun observeConsentDateEpochDay(): Flow<Long?> =
@@ -55,4 +61,7 @@ class DataStoreUserPreferencesStorage(
 
     override fun observeOnboardingCompleted(): Flow<Boolean> =
         dataStore.data.map { it[PreferenceKeys.ONBOARDING_COMPLETED] ?: false }
+
+    override fun observeMemberSinceEpochDay(): Flow<Long?> =
+        dataStore.data.map { it[PreferenceKeys.MEMBER_SINCE_EPOCH_DAY] ?: it[PreferenceKeys.CONSENT_DATE_EPOCH_DAY] }
 }

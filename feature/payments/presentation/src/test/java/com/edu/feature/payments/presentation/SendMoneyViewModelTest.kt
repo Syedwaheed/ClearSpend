@@ -5,6 +5,7 @@ import app.cash.turbine.test
 import com.edu.core.domain.repository.BalanceRepository
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
+import com.edu.core.presentation.ui.asUiText
 import com.edu.feature.payments.domain.model.Payee
 import com.edu.feature.payments.domain.model.PayeeCheck
 import com.edu.feature.payments.domain.model.PayeeCheckStatus
@@ -1123,5 +1124,37 @@ class SendMoneyViewModelTest {
         val viewModel = restoredFrom(States.amount.copy(loadStatus = SendMoneyLoadStatus.CONTENT))
 
         assertEquals(SendMoneyLoadStatus.CONTENT, viewModel.uiState.value.loadStatus)
+    }
+
+    @Test
+    fun `Should say why When Approve cannot reload the account after restore`() = runTest {
+        coEvery { getPayableAccounts() } returns Result.Error(DataError.NetworkError.NO_INTERNET)
+        val viewModel = restoredFrom(States.confirm)
+        advanceUntilIdle()
+
+        viewModel.effect.test {
+            viewModel.onAction(SendMoneyAction.ApproveClicked)
+            advanceUntilIdle()
+
+            assertEquals(
+                SendMoneyEffect.ShowMessage(DataError.NetworkError.NO_INTERNET.asUiText()),
+                expectMostRecentItem(),
+            )
+        }
+    }
+
+    @Test
+    fun `Should submit When the account loads again on Approve after restore`() = runTest {
+        coEvery { getPayableAccounts() } returnsMany listOf(
+            Result.Error(DataError.NetworkError.NO_INTERNET),
+            Result.Success(listOf(accountWithBalance("acc-1"))),
+        )
+        val viewModel = restoredFrom(States.confirm)
+        advanceUntilIdle()
+
+        viewModel.onAction(SendMoneyAction.ApproveClicked)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { submitPayment(any(), any()) }
     }
 }
