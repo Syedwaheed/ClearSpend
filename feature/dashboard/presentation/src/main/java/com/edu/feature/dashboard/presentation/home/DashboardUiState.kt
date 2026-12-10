@@ -12,6 +12,8 @@ data class DashboardUiState(
     val isRefreshing: Boolean = false,
     val hasError: Boolean = false,
     val content: DashboardContentUi? = null,
+    /** The dot on the bell. */
+    val hasUnreadNotifications: Boolean = false,
 ) : Parcelable {
     /** Connected, but the bank returned no accounts. */
     val isEmpty: Boolean get() = !isLoading && !hasError && content != null && content.accounts.isEmpty()

@@ -1,5 +1,6 @@
 package com.edu.feature.analytics.data.repository
 
+import com.edu.core.domain.cache.CacheOnly
 import com.edu.core.domain.model.Account
 import com.edu.core.domain.model.AccountNumber
 import com.edu.core.domain.model.AccountType
@@ -22,6 +23,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -136,6 +138,25 @@ class AnalyticsRepositoryImplTest {
         clock.now = Instant.parse("2026-12-01T00:05:00Z")
 
         assertEquals(LocalDate.of(2026, 12, 1), data(forceRefresh = false).to)
+    }
+
+    @Test
+    fun `Should fetch again after sign out cleared the snapshot`() = runTest {
+        data(forceRefresh = false)
+
+        repository.clear()
+        data(forceRefresh = false)
+
+        coVerify(exactly = 2) { accountRepository.getAccounts() }
+    }
+
+    @Test
+    fun `Should not keep a cache only read as the session snapshot`() = runTest {
+        withContext(CacheOnly()) { data(forceRefresh = true) }
+
+        data(forceRefresh = false)
+
+        coVerify(exactly = 2) { accountRepository.getAccounts() }
     }
 
     @Test

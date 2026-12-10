@@ -22,6 +22,7 @@ class AccountRepositoryImpl(
 
     override suspend fun getAccounts(): Result<List<Account>, DataError> = networkFirstList(
         syncStatus = syncStatus,
+        cacheKey = "accounts",
         fetch = { api.getAccounts().map { envelope -> envelope.results.map(mapper::toDomain) } },
         saveToCache = { accounts -> accountDao.replaceAll(accounts.map(mapper::toEntity)) },
         readCache = { accountDao.getAccounts().map(mapper::fromEntity) },

@@ -1,6 +1,8 @@
 package com.edu.feature.transactions.presentation.list
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.model.Transaction
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
@@ -50,6 +52,7 @@ class TransactionsViewModel(
     private val filterMapper: TransactionFilterMapper,
     private val contentMapper: TransactionsContentUiMapper,
     private val accountOptionMapper: AccountOptionUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<TransactionsUiState, TransactionsPartialState, TransactionsAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -187,6 +190,11 @@ class TransactionsViewModel(
         loaded = null
         val bounds = getPeriodBounds(filterMapper.toPeriod(filters.period))
         val page = getPageWindow(bounds, loadedFrom = null) ?: return
+        cacheReads.read { getTransactionsPage(filters.accountId, page.window, includePending = true) }?.let { cached ->
+            val rows = LoadedRows(cached.settled, cached.pending, cached.offlineSince)
+            loaded = rows
+            emit(pageLoaded(cached, rows, filters, page.hasMore, page.window.from))
+        }
         when (val result = getTransactionsPage(filters.accountId, page.window, includePending = true)) {
             is Result.Success -> {
                 val rows = LoadedRows(result.data.settled, result.data.pending, result.data.offlineSince)

@@ -1,5 +1,7 @@
 package com.edu.feature.analytics.data.repository
 
+import com.edu.core.domain.cache.isCacheOnlyRead
+import com.edu.core.domain.cache.trackingCacheUse
 import com.edu.core.domain.model.Account
 import com.edu.core.domain.model.DirectDebit
 import com.edu.core.domain.model.StandingOrder
@@ -8,6 +10,7 @@ import com.edu.core.domain.repository.DirectDebitRepository
 import com.edu.core.domain.repository.StandingOrderRepository
 import com.edu.core.domain.repository.TransactionRepository
 import com.edu.core.domain.storage.SyncStatusStorage
+import com.edu.core.domain.storage.UserDataCache
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import com.edu.feature.analytics.domain.model.AnalyticsData
@@ -38,7 +41,7 @@ class AnalyticsRepositoryImpl(
     private val standingOrderRepository: StandingOrderRepository,
     private val syncStatus: SyncStatusStorage,
     private val clock: Clock,
-) : AnalyticsRepository {
+) : AnalyticsRepository, UserDataCache {
 
     private val mutex = Mutex()
     private var snapshot: AnalyticsData? = null
@@ -51,10 +54,17 @@ class AnalyticsRepositoryImpl(
         }
         // Dropped first, so a failed refresh (or an expired consent) leaves nothing behind.
         snapshot = null
-        fetch(today).also { result -> if (result is Result.Success) snapshot = result.data }
+        val cacheOnly = isCacheOnlyRead()
+        trackingCacheUse { fetch(today) }
+            // A cache-only first paint is not the session's snapshot.
+            .also { result -> if (result is Result.Success && !cacheOnly) snapshot = result.data }
     }
 
-    override suspend fun getRecurringPayments(): Result<RecurringPayments, DataError> {
+    override suspend fun clear() = mutex.withLock { snapshot = null }
+
+    override suspend fun getRecurringPayments(): Result<RecurringPayments, DataError> = trackingCacheUse { loadRecurringPayments() }
+
+    private suspend fun loadRecurringPayments(): Result<RecurringPayments, DataError> {
         val accounts = when (val result = accountRepository.getAccounts()) {
             is Result.Success -> result.data
             is Result.Error -> return result

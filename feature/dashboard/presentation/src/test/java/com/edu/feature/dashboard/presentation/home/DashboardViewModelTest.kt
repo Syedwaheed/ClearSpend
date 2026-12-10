@@ -1,5 +1,9 @@
 package com.edu.feature.dashboard.presentation.home
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import io.mockk.every
+import com.edu.core.domain.cache.RoomCacheReads
+import com.edu.core.domain.repository.NotificationRepository
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.edu.core.domain.util.DataError
@@ -33,10 +37,42 @@ class DashboardViewModelTest {
         coEvery { getDashboard() } returns Result.Success(dashboard())
     }
 
+    private val unread = MutableStateFlow(false)
+    private val notifications: NotificationRepository = mockk {
+        every { observeHasUnread() } returns unread
+    }
+
     private fun createViewModel(
         initialState: DashboardUiState = DashboardUiState(),
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
-    ) = DashboardViewModel(savedStateHandle, initialState, getDashboard, FakeDashboardContentUiMapper())
+    ) = DashboardViewModel(savedStateHandle, initialState, getDashboard, FakeDashboardContentUiMapper(), notifications)
+
+    @Test
+    fun `Should show the unread dot When there is an unread notification`() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        unread.value = true
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.hasUnreadNotifications)
+    }
+
+    @Test
+    fun `Should keep the cached content When the refresh fails`() = runTest {
+        // The first call is the cache-only one, the second the network refresh.
+        coEvery { getDashboard() } returnsMany listOf(
+            Result.Success(dashboard()),
+            Result.Error(DataError.NetworkError.SERVER_ERROR),
+        )
+        val viewModel = DashboardViewModel(
+            SavedStateHandle(), DashboardUiState(), getDashboard, FakeDashboardContentUiMapper(), notifications, RoomCacheReads,
+        )
+
+        advanceUntilIdle()
+
+        assertEquals(fakeContent(1), viewModel.uiState.value.content)
+    }
 
     @Test
     fun `Should show content When the dashboard loads`() = runTest {

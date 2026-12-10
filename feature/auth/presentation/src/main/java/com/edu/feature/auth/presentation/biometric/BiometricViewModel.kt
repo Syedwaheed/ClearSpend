@@ -2,7 +2,7 @@ package com.edu.feature.auth.presentation.biometric
 
 import androidx.lifecycle.SavedStateHandle
 import com.edu.core.presentation.ui.state.MviViewModel
-import com.edu.feature.auth.domain.repository.AuthRepository
+import com.edu.feature.auth.domain.usecase.SignOutUseCase
 import com.edu.feature.auth.domain.usecase.GetLoginProfileUseCase
 import com.edu.feature.auth.domain.usecase.RecordSuccessfulLoginUseCase
 import com.edu.feature.auth.presentation.mapper.WelcomeUiMapper
@@ -20,7 +20,7 @@ class BiometricViewModel(
     initialState: BiometricUiState,
     private val getLoginProfile: GetLoginProfileUseCase,
     private val recordSuccessfulLogin: RecordSuccessfulLoginUseCase,
-    private val authRepository: AuthRepository,
+    private val signOut: SignOutUseCase,
     private val availabilityChecker: BiometricAvailabilityChecker,
     private val welcomeMapper: WelcomeUiMapper,
 ) : MviViewModel<BiometricUiState, BiometricPartialState, BiometricAction>(
@@ -52,7 +52,7 @@ class BiometricViewModel(
             }
         }
         BiometricAction.SignInDifferentlyClicked -> flow {
-            authRepository.signOut()
+            signOut()
             _effect.send(BiometricEffect.NavigateToConnectBank)
         }
     }

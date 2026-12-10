@@ -32,6 +32,8 @@ class TransactionRepositoryImpl(
         to: LocalDate,
     ): Result<List<Transaction>, DataError> = networkFirstList(
         syncStatus = syncStatus,
+        cacheKey = "transactions/$accountId",
+        from = from,
         fetch = {
             api.getTransactions(accountId, from, to).map { envelope ->
                 envelope.results
@@ -53,6 +55,7 @@ class TransactionRepositoryImpl(
     override suspend fun getPendingTransactions(accountId: String): Result<List<Transaction>, DataError> =
         networkFirstList(
             syncStatus = syncStatus,
+            cacheKey = "pending/$accountId",
             fetch = {
                 api.getPendingTransactions(accountId).map { envelope ->
                     envelope.results

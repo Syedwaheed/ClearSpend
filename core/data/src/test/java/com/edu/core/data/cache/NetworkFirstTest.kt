@@ -1,9 +1,11 @@
 package com.edu.core.data.cache
 
+import com.edu.core.domain.cache.CacheOnly
 import com.edu.core.domain.storage.SyncStatusStorage
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -107,5 +109,25 @@ class NetworkFirstTest {
         networkFirstList<String>(syncStatus, { Result.Error(DataError.NetworkError.NO_INTERNET) }, {}, { emptyList() })
 
         assertFalse(syncStatus.servedFromCache)
+    }
+
+    @Test
+    fun `Should not call the network In a cache only read`() = runTest {
+        var fetched = false
+
+        withContext(CacheOnly()) {
+            networkFirstList(syncStatus, { fetched = true; Result.Success(listOf("a")) }, {}, { listOf("cached") })
+        }
+
+        assertFalse(fetched)
+    }
+
+    @Test
+    fun `Should answer from the cache In a cache only read`() = runTest {
+        val result = withContext(CacheOnly()) {
+            networkFirstList(syncStatus, { Result.Success(listOf("a")) }, {}, { listOf("cached") })
+        }
+
+        assertEquals(Result.Success(listOf("cached")), result)
     }
 }

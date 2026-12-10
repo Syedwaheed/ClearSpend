@@ -2,6 +2,8 @@ package com.edu.feature.dashboard.presentation.home
 
 sealed interface DashboardAction {
     data object LoadData : DashboardAction
+    /** Internal: the notification store changed. */
+    data class UnreadNotificationsChanged(val hasUnread: Boolean) : DashboardAction
     data object RetryClicked : DashboardAction
     data object RefreshData : DashboardAction
     data object AvatarClicked : DashboardAction

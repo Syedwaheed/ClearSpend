@@ -1,6 +1,7 @@
 package com.edu.core.domain.storage
 
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * Tracks whether the data on screen came from the network or from the Room
@@ -22,4 +23,14 @@ interface SyncStatusStorage {
      * from the cache; null when the data is fresh.
      */
     suspend fun getOfflineSince(): Instant?
+
+    /**
+     * Records that the list behind [key] was fetched and cached, so that an
+     * empty cache can later be told apart from "never loaded". [from] is the
+     * oldest day covered, for date-windowed lists.
+     */
+    suspend fun markSynced(key: String, from: LocalDate? = null) {}
+
+    /** Whether [key] has been fetched before, covering [from] when given. */
+    suspend fun hasSynced(key: String, from: LocalDate? = null): Boolean = false
 }

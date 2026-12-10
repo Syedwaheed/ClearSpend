@@ -1,5 +1,6 @@
 package com.edu.feature.accounts.domain.usecase
 
+import com.edu.core.domain.cache.trackingCacheUse
 import com.edu.core.domain.repository.AccountRepository
 import com.edu.core.domain.repository.BalanceRepository
 import com.edu.core.domain.repository.TransactionRepository
@@ -24,7 +25,7 @@ class GetAccountDetailUseCase(
     private val clock: Clock,
 ) {
 
-    suspend operator fun invoke(accountId: String): Result<AccountDetail, DataError> = coroutineScope {
+    suspend operator fun invoke(accountId: String): Result<AccountDetail, DataError> = trackingCacheUse { coroutineScope {
         val today = LocalDate.now(clock)
         val accountDeferred = async { accountRepository.getAccount(accountId) }
         val balanceDeferred = async { balanceRepository.getBalance(accountId) }
@@ -55,7 +56,7 @@ class GetAccountDetailUseCase(
                 offlineSince = syncStatus.getOfflineSince(),
             ),
         )
-    }
+    } }
 
     companion object {
         const val HISTORY_DAYS = 30L

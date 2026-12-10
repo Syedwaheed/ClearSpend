@@ -1,6 +1,8 @@
 package com.edu.feature.accounts.presentation.card
 
 import androidx.lifecycle.SavedStateHandle
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.NoCacheReads
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.onError
 import com.edu.core.domain.util.onSuccess
@@ -23,6 +25,7 @@ class CardViewModel(
     private val getPrimaryCard: GetPrimaryCardUseCase,
     private val cardMapper: CardSummaryUiMapper,
     private val syncTimeMapper: SyncTimeUiMapper,
+    private val cacheReads: CacheReads = NoCacheReads,
 ) : MviViewModel<CardUiState, CardPartialState, CardAction>(
     savedStateHandle = savedStateHandle,
     initialState = initialState,
@@ -54,6 +57,11 @@ class CardViewModel(
 
     private fun load(): Flow<CardPartialState> = flow {
         emit(CardPartialState.Loading)
+        if (uiState.value.card == null) {
+            cacheReads.read { getPrimaryCard() }?.summary?.let {
+                emit(CardPartialState.CardLoaded(card = cardMapper.map(it), offlineSyncTime = null))
+            }
+        }
         getPrimaryCard()
             .onSuccess { detail ->
                 emit(

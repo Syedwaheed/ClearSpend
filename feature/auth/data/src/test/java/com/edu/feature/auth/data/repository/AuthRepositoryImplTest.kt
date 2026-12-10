@@ -1,16 +1,15 @@
 package com.edu.feature.auth.data.repository
 
+import com.edu.core.domain.model.UserInfo
+import com.edu.core.domain.repository.UserInfoRepository
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
-import com.edu.core.network.model.TrueLayerEnvelope
 import com.edu.feature.auth.data.fake.FakeSecureDataStorage
 import com.edu.feature.auth.data.fake.FakeUserPreferencesStorage
 import com.edu.feature.auth.data.fake.testAuthConfig
 import com.edu.feature.auth.data.oauth.AuthUrlBuilder
 import com.edu.feature.auth.data.remote.AuthApi
-import com.edu.feature.auth.data.remote.UserInfoApi
 import com.edu.feature.auth.data.remote.dto.TokenResponseDto
-import com.edu.feature.auth.data.remote.dto.UserInfoDto
 import com.edu.feature.auth.data.token.SessionTokenManager
 import com.edu.feature.auth.data.token.StoredTokens
 import com.edu.feature.auth.data.token.TokenMapper
@@ -34,7 +33,7 @@ class AuthRepositoryImplTest {
     private val now = Instant.parse("2026-10-21T10:00:00Z")
     private val clock = Clock.fixed(now, ZoneOffset.UTC)
     private val authApi: AuthApi = mockk()
-    private val userInfoApi: UserInfoApi = mockk()
+    private val userInfoRepository: UserInfoRepository = mockk()
     private val secureStorage = FakeSecureDataStorage()
     private val tokenStore = TokenStore(secureStorage)
     private val preferences = FakeUserPreferencesStorage()
@@ -42,7 +41,7 @@ class AuthRepositoryImplTest {
 
     private val repository = AuthRepositoryImpl(
         authApi = authApi,
-        userInfoApi = userInfoApi,
+        userInfoRepository = userInfoRepository,
         tokenStore = tokenStore,
         tokenManager = SessionTokenManager(tokenStore, authApi, tokenMapper, clock),
         tokenMapper = tokenMapper,
@@ -56,8 +55,7 @@ class AuthRepositoryImplTest {
 
     @Before
     fun setUp() {
-        coEvery { userInfoApi.getUserInfo() } returns
-            Result.Success(TrueLayerEnvelope(results = listOf(UserInfoDto(fullName = "Jane Doe"))))
+        coEvery { userInfoRepository.getUserInfo() } returns Result.Success(UserInfo(fullName = "Jane Doe"))
     }
 
     // --- token exchange ---
@@ -92,7 +90,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `Should still succeed When user info fails`() = runTest {
         coEvery { authApi.exchangeAuthorizationCode("code") } returns Result.Success(tokenResponse)
-        coEvery { userInfoApi.getUserInfo() } returns Result.Error(DataError.NetworkError.SERVER_ERROR)
+        coEvery { userInfoRepository.getUserInfo() } returns Result.Error(DataError.NetworkError.SERVER_ERROR)
 
         assertEquals(Result.Success(Unit), repository.exchangeAuthorizationCode("code"))
     }

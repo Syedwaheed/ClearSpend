@@ -8,6 +8,8 @@ import com.edu.core.database.dao.BalanceDao
 import com.edu.core.database.dao.CardBalanceDao
 import com.edu.core.database.dao.CardDao
 import com.edu.core.database.dao.DirectDebitDao
+import com.edu.core.database.dao.NotificationDao
+import com.edu.core.database.dao.TrackedPaymentDao
 import com.edu.core.database.dao.SavedPayeeDao
 import com.edu.core.database.dao.StandingOrderDao
 import com.edu.core.database.dao.TransactionDao
@@ -16,6 +18,8 @@ import com.edu.core.database.entity.BalanceEntity
 import com.edu.core.database.entity.CardBalanceEntity
 import com.edu.core.database.entity.CardEntity
 import com.edu.core.database.entity.DirectDebitEntity
+import com.edu.core.database.entity.NotificationEntity
+import com.edu.core.database.entity.TrackedPaymentEntity
 import com.edu.core.database.entity.SavedPayeeEntity
 import com.edu.core.database.entity.StandingOrderEntity
 import com.edu.core.database.entity.TransactionEntity
@@ -30,8 +34,10 @@ import com.edu.core.database.entity.TransactionEntity
         DirectDebitEntity::class,
         StandingOrderEntity::class,
         SavedPayeeEntity::class,
+        NotificationEntity::class,
+        TrackedPaymentEntity::class,
     ],
-    version = 2, // 2: transactions.providerReference (cache only; destructive fallback)
+    version = 3, // 2: transactions.providerReference. 3: notifications, tracked_payments (MIGRATION_2_3)
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -44,4 +50,6 @@ abstract class ClearSpendDatabase : RoomDatabase() {
     abstract fun directDebitDao(): DirectDebitDao
     abstract fun standingOrderDao(): StandingOrderDao
     abstract fun savedPayeeDao(): SavedPayeeDao
+    abstract fun notificationDao(): NotificationDao
+    abstract fun trackedPaymentDao(): TrackedPaymentDao
 }

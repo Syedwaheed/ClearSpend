@@ -1,5 +1,43 @@
 package com.edu.clearspend.di
 
+import com.edu.clearspend.notifications.NotificationsUiState
+import com.edu.clearspend.notifications.NotificationsViewModel
+import com.edu.clearspend.notifications.mapper.NotificationGroupUiMapper
+import com.edu.clearspend.notifications.mapper.NotificationGroupUiMapperImpl
+import com.edu.clearspend.notifications.mapper.NotificationUiMapper
+import com.edu.clearspend.notifications.mapper.NotificationUiMapperImpl
+import com.edu.clearspend.settings.SettingsUiState
+import com.edu.clearspend.settings.SettingsViewModel
+import com.edu.clearspend.settings.mapper.ProfileUiMapper
+import com.edu.clearspend.settings.mapper.ProfileUiMapperImpl
+import com.edu.clearspend.settings.mapper.ThresholdUiMapper
+import com.edu.clearspend.settings.mapper.ThresholdUiMapperImpl
+import com.edu.clearspend.sync.AndroidSystemNotifier
+import com.edu.clearspend.sync.NotificationSyncRunner
+import com.edu.clearspend.sync.NotificationSyncScheduler
+import com.edu.clearspend.sync.NotificationSyncWorker
+import com.edu.clearspend.sync.SystemNotifier
+import com.edu.clearspend.sync.WorkManagerSyncScheduler
+import com.edu.core.data.repository.NotificationRepositoryImpl
+import com.edu.core.data.repository.TrackedPaymentRepositoryImpl
+import com.edu.core.data.storage.DataStoreNotificationPreferencesStorage
+import com.edu.core.data.storage.DataStoreUserDataCache
+import com.edu.core.database.RoomUserDataCache
+import com.edu.core.domain.cache.CacheReads
+import com.edu.core.domain.cache.RoomCacheReads
+import com.edu.core.domain.repository.NotificationRepository
+import com.edu.core.domain.repository.PaymentStatusLookup
+import com.edu.core.domain.repository.TrackedPaymentRepository
+import com.edu.core.domain.storage.NotificationPreferencesStorage
+import com.edu.core.domain.usecase.GetProfileUseCase
+import com.edu.core.domain.usecase.GroupNotificationsUseCase
+import com.edu.core.domain.usecase.SyncNotificationsUseCase
+import com.edu.feature.auth.domain.usecase.ShouldRelockUseCase
+import com.edu.feature.auth.domain.usecase.SignOutUseCase
+import com.edu.feature.payments.data.repository.PaymentStatusLookupImpl
+import org.koin.androidx.workmanager.dsl.worker
+import org.koin.dsl.bind
+import java.util.Locale
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -165,13 +203,16 @@ val appModule = module {
         PreferenceDataStoreFactory.create { androidContext().preferencesDataStoreFile("user_preferences") }
     }
     single<UserPreferencesStorage> { DataStoreUserPreferencesStorage(get(USER_PREFERENCES)) }
-    single<SyncStatusStorage> { DataStoreSyncStatusStorage(dataStore = get(USER_PREFERENCES), clock = get()) }
+    single { DataStoreSyncStatusStorage(dataStore = get(USER_PREFERENCES), clock = get()) } bind SyncStatusStorage::class
+    single<NotificationPreferencesStorage> { DataStoreNotificationPreferencesStorage(get(USER_PREFERENCES)) }
+    single { DataStoreUserDataCache(get(USER_PREFERENCES)) }
+    single<CacheReads> { RoomCacheReads }
 
     // --- Repositories --------------------------------------------------------
     single<AuthRepository> {
         AuthRepositoryImpl(
             authApi = get(),
-            userInfoApi = get(),
+            userInfoRepository = get(),
             tokenStore = get(),
             tokenManager = get(),
             tokenMapper = get(),
@@ -195,7 +236,7 @@ val appModule = module {
 
     // Phase 6 — analytics (feature:analytics:data), built on the repositories above. A single,
     // so the 6-month history is fetched once and reused while switching month.
-    single<AnalyticsRepository> {
+    single {
         AnalyticsRepositoryImpl(
             accountRepository = get(),
             transactionRepository = get(),
@@ -204,7 +245,12 @@ val appModule = module {
             syncStatus = get(),
             clock = get(),
         )
-    }
+    } bind AnalyticsRepository::class
+
+    // Phase 7 — notifications (core:data) and the payment status the background sync reads.
+    single<NotificationRepository> { NotificationRepositoryImpl(dao = get(), clock = get()) }
+    single<TrackedPaymentRepository> { TrackedPaymentRepositoryImpl(dao = get()) }
+    single<PaymentStatusLookup> { PaymentStatusLookupImpl(paymentsRepository = get()) }
 
     // Phase 5 — payments (feature:payments:data). The fake stands in only for debug builds without a backend API key.
     single<PaymentsApi> {
@@ -330,7 +376,14 @@ val appModule = module {
     factory { CheckPayeeUseCase(validatePayeeDetails = get(), confirmationOfPayee = get()) }
     factory { GetPayableAccountsUseCase(getAccountsWithBalances = get()) }
     factory { GetRecentPayeesUseCase(transactionRepository = get(), savedPayeeRepository = get(), clock = get()) }
-    factory { SubmitPaymentUseCase(userInfoRepository = get(), paymentsRepository = get()) }
+    factory {
+        SubmitPaymentUseCase(
+            userInfoRepository = get(),
+            paymentsRepository = get(),
+            trackedPaymentRepository = get(),
+            clock = get(),
+        )
+    }
     factory { ObservePaymentStatusUseCase(paymentsRepository = get()) }
 
     // Phase 6 — analytics and bills (feature:analytics:domain)
@@ -363,7 +416,82 @@ val appModule = module {
     factory { NormaliseToMonthlyUseCase() }
     factory { GetBillsOverviewUseCase(normaliseToMonthly = get(), getNextPaymentDate = get(), clock = get()) }
 
+    // Phase 7 — notifications, profile, sign-out and re-lock
+    factory {
+        SyncNotificationsUseCase(
+            accountRepository = get(),
+            balanceRepository = get(),
+            transactionRepository = get(),
+            directDebitRepository = get(),
+            standingOrderRepository = get(),
+            notificationRepository = get(),
+            trackedPaymentRepository = get(),
+            paymentStatusLookup = get(),
+            preferencesStorage = get(),
+            getNextPaymentDate = get(),
+            clock = get(),
+        )
+    }
+    factory { GroupNotificationsUseCase(clock = get()) }
+    factory {
+        GetProfileUseCase(
+            userInfoRepository = get(),
+            accountRepository = get(),
+            userPreferencesStorage = get(),
+            syncStatus = get(),
+        )
+    }
+    factory {
+        SignOutUseCase(
+            authRepository = get(),
+            // The sync is stopped first so it cannot write the data back.
+            caches = listOf(
+                get<NotificationSyncScheduler>(),
+                get<RoomUserDataCache>(),
+                get<DataStoreSyncStatusStorage>(),
+                get<DataStoreUserDataCache>(),
+                get<AnalyticsRepositoryImpl>(),
+            ),
+        )
+    }
+    factory { ShouldRelockUseCase(userPreferencesStorage = get()) }
+
+    // --- :app background sync -------------------------------------------------
+    single<SystemNotifier> { AndroidSystemNotifier(androidContext()) }
+    single<NotificationSyncScheduler> { WorkManagerSyncScheduler(context = androidContext(), notifier = get()) }
+    factory { NotificationSyncRunner(authRepository = get(), syncNotifications = get(), mapper = get(), notifier = get()) }
+    worker { NotificationSyncWorker(context = get(), parameters = get(), runner = get()) }
+
     // --- :app screens ---------------------------------------------------------
+    factory<NotificationUiMapper> { NotificationUiMapperImpl(amountFormatter = get(), clock = get()) }
+    factory<NotificationGroupUiMapper> { NotificationGroupUiMapperImpl(notificationMapper = get()) }
+    factory<ProfileUiMapper> { ProfileUiMapperImpl(dateFormatter = get(), syncTimeMapper = get(), locale = Locale.UK) }
+    factory<ThresholdUiMapper> { ThresholdUiMapperImpl(amountFormatter = get()) }
+    factory { NotificationsUiState() }
+    factory { SettingsUiState() }
+    viewModel {
+        NotificationsViewModel(
+            savedStateHandle = get(),
+            initialState = get(),
+            notificationRepository = get(),
+            groupNotifications = get(),
+            groupMapper = get(),
+        )
+    }
+    viewModel {
+        SettingsViewModel(
+            savedStateHandle = get(),
+            initialState = get(),
+            getProfile = get(),
+            userPreferencesStorage = get(),
+            notificationPreferencesStorage = get(),
+            signOut = get(),
+            biometricAvailability = get(),
+            profileMapper = get(),
+            thresholdMapper = get(),
+            cacheReads = get(),
+        )
+    }
     factory { SplashUiState() }
     viewModel {
         SplashViewModel(
@@ -372,5 +500,5 @@ val appModule = module {
             determineStartDestination = get(),
         )
     }
-    viewModel { MainViewModel(savedStateHandle = get()) }
+    viewModel { MainViewModel(savedStateHandle = get(), shouldRelock = get()) }
 }

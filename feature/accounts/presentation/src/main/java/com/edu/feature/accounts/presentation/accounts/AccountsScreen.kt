@@ -1,5 +1,9 @@
 package com.edu.feature.accounts.presentation.accounts
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,7 +89,9 @@ import com.edu.feature.accounts.presentation.model.ProviderGroupUi
 import com.edu.feature.accounts.presentation.model.ThirdStatUi
 import org.koin.compose.viewmodel.koinViewModel
 
-private val BottomNavClearance = 112.dp
+/** The floating nav sits above the system navigation bar, so both heights are cleared. */
+private val BottomNavClearance: Dp
+    @Composable get() = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 private val ChevronGrey = Color(0xFF9AA3AF)
 
 @Composable

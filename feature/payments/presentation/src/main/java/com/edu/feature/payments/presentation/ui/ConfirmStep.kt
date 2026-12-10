@@ -55,7 +55,7 @@ internal fun ConfirmStep(state: SendMoneyUiState, onAction: (SendMoneyAction) ->
         )
         Spacer(Modifier.height(20.dp))
         Text(summary.amountText, color = OnSurface, fontSize = 40.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Text("to ${summary.payeeName}", color = OnSurfaceVariant, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.send_confirm_to, summary.payeeName), color = OnSurfaceVariant, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(18.dp))
         SoftCard {
             DetailRow(stringResource(R.string.send_sort_code), summary.sortCodeText, valueFontFamily = MonoFamily)

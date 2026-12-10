@@ -1,5 +1,9 @@
 package com.edu.feature.dashboard.presentation.home
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,7 +103,9 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Bottom padding so the last card scrolls clear of the floating nav (~80dp + FAB). */
-private val BottomNavClearance = 112.dp
+/** The floating nav sits above the system navigation bar, so both heights are cleared. */
+private val BottomNavClearance: Dp
+    @Composable get() = 112.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 @Composable
 fun DashboardScreen(
@@ -175,7 +181,12 @@ fun DashboardContent(
                 onCtaClick = { onAction(DashboardAction.ConnectAnotherBankClicked) },
                 modifier = Modifier.statusBarsPadding(),
             )
-            content != null -> DashboardBody(content = content, isRefreshing = state.isRefreshing, onAction = onAction)
+            content != null -> DashboardBody(
+                content = content,
+                isRefreshing = state.isRefreshing,
+                hasUnreadNotifications = state.hasUnreadNotifications,
+                onAction = onAction,
+            )
             else -> DashboardSkeleton()
         }
     }
@@ -185,6 +196,7 @@ fun DashboardContent(
 private fun DashboardBody(
     content: DashboardContentUi,
     isRefreshing: Boolean,
+    hasUnreadNotifications: Boolean,
     onAction: (DashboardAction) -> Unit,
 ) {
     LazyColumn(
@@ -194,7 +206,13 @@ private fun DashboardBody(
         contentPadding = PaddingValues(bottom = BottomNavClearance),
     ) {
         item(key = "header") {
-            Header(header = content.header, content = content, isRefreshing = isRefreshing, onAction = onAction)
+            Header(
+                header = content.header,
+                content = content,
+                isRefreshing = isRefreshing,
+                hasUnreadNotifications = hasUnreadNotifications,
+                onAction = onAction,
+            )
         }
         content.offlineSyncTime?.let { syncTime ->
             item(key = "offline") { OfflineBanner(syncTime, Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) }
@@ -277,6 +295,7 @@ private fun Header(
     header: DashboardHeaderUi,
     content: DashboardContentUi,
     isRefreshing: Boolean,
+    hasUnreadNotifications: Boolean,
     onAction: (DashboardAction) -> Unit,
 ) {
     Column(
@@ -321,19 +340,27 @@ private fun Header(
             ) {
                 Icon(
                     Icons.Outlined.NotificationsNone,
-                    contentDescription = stringResource(R.string.home_notifications_description),
+                    contentDescription = stringResource(
+                        if (hasUnreadNotifications) {
+                            R.string.home_notifications_unread_description
+                        } else {
+                            R.string.home_notifications_description
+                        },
+                    ),
                     tint = OnNavy,
                     modifier = Modifier.size(18.dp),
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 7.dp, end = 8.dp)
-                        .size(8.dp)
-                        .background(Navy, CircleShape)
-                        .padding(1.5.dp)
-                        .background(Error, CircleShape),
-                )
+                if (hasUnreadNotifications) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 7.dp, end = 8.dp)
+                            .size(8.dp)
+                            .background(Navy, CircleShape)
+                            .padding(1.5.dp)
+                            .background(Error, CircleShape),
+                    )
+                }
             }
         }
         Spacer(Modifier.height(4.dp))

@@ -1,7 +1,10 @@
 package com.edu.clearspend
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -25,7 +28,12 @@ class MainActivity : FragmentActivity() {
     private var handledRedirectHash: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // The app is always light, whatever the system theme; the nav host flips the
+        // status-bar icons to white over navy headers.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         handledRedirectHash = savedInstanceState?.takeIf { it.containsKey(KEY_HANDLED) }?.getInt(KEY_HANDLED)
         handleRedirect(intent)
@@ -33,12 +41,25 @@ class MainActivity : FragmentActivity() {
         setContent {
             ClearSpendTheme(darkTheme = false) {
                 val pendingRedirect by mainViewModel.pendingRedirect.collectAsStateWithLifecycle()
+                val lockState by mainViewModel.lockState.collectAsStateWithLifecycle()
                 ClearSpendNavHost(
                     pendingRedirect = pendingRedirect,
                     onRedirectConsumed = mainViewModel::onRedirectConsumed,
+                    lockState = lockState,
+                    onLockHandled = mainViewModel::onLockHandled,
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        mainViewModel.onForegrounded(SystemClock.elapsedRealtime())
+    }
+
+    override fun onStop() {
+        recordBackgrounded()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -48,8 +69,16 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        // Below API 28 this runs before onStop, so the time must be recorded here
+        // too or it is lost if the process is killed, and the re-lock is skipped.
+        recordBackgrounded()
         super.onSaveInstanceState(outState)
         handledRedirectHash?.let { outState.putInt(KEY_HANDLED, it) }
+    }
+
+    private fun recordBackgrounded() {
+        // A rotation is not "going to the background".
+        if (!isChangingConfigurations) mainViewModel.onBackgrounded(SystemClock.elapsedRealtime())
     }
 
     private fun handleRedirect(intent: Intent?) {

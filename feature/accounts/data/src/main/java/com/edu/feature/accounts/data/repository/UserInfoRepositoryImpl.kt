@@ -31,11 +31,21 @@ class UserInfoRepositoryImpl(
                 is Result.Error -> result
             }
         },
-        saveToCache = { info -> secureStorage.putString(KEY_FULL_NAME, info.fullName) },
-        readCache = { secureStorage.getString(KEY_FULL_NAME)?.let { UserInfo(fullName = it) } },
+        saveToCache = { info ->
+            secureStorage.putString(KEY_FULL_NAME, info.fullName)
+            secureStorage.putString(KEY_EMAILS, info.emails.joinToString(EMAIL_SEPARATOR))
+        },
+        readCache = {
+            secureStorage.getString(KEY_FULL_NAME)?.let { name ->
+                val emails = secureStorage.getString(KEY_EMAILS)?.split(EMAIL_SEPARATOR)?.filter { it.isNotBlank() }
+                UserInfo(fullName = name, emails = emails.orEmpty())
+            }
+        },
     )
 
     private companion object {
         const val KEY_FULL_NAME = "user_info_full_name"
+        const val KEY_EMAILS = "user_info_emails"
+        const val EMAIL_SEPARATOR = "\n"
     }
 }
