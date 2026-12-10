@@ -24,6 +24,23 @@ import com.edu.core.domain.storage.UserPreferencesStorage
 import com.edu.core.domain.usecase.GetAccountsWithBalancesUseCase
 import com.edu.core.domain.usecase.GetCardSummariesUseCase
 import com.edu.core.domain.usecase.GetCardUtilisationUseCase
+import com.edu.core.domain.usecase.GetNextPaymentDateUseCase
+import com.edu.feature.analytics.data.repository.AnalyticsRepositoryImpl
+import com.edu.feature.analytics.domain.repository.AnalyticsRepository
+import com.edu.feature.analytics.domain.usecase.GetAnalyticsMonthsUseCase
+import com.edu.feature.analytics.domain.usecase.GetAnalyticsReportUseCase
+import com.edu.feature.analytics.domain.usecase.GetBillsOverviewUseCase
+import com.edu.feature.analytics.domain.usecase.GetBillsVsEverydayUseCase
+import com.edu.feature.analytics.domain.usecase.GetCashFlowBarsUseCase
+import com.edu.feature.analytics.domain.usecase.GetCategoryBreakdownUseCase
+import com.edu.feature.analytics.domain.usecase.GetCategoryInsightUseCase
+import com.edu.feature.analytics.domain.usecase.GetMonthTotalsUseCase
+import com.edu.feature.analytics.domain.usecase.GetMonthlyTrendUseCase
+import com.edu.feature.analytics.domain.usecase.GetSavingsUseCase
+import com.edu.feature.analytics.domain.usecase.GetSpendingChangeUseCase
+import com.edu.feature.analytics.domain.usecase.GetSpendingPaceUseCase
+import com.edu.feature.analytics.domain.usecase.GetTopMerchantsUseCase
+import com.edu.feature.analytics.domain.usecase.NormaliseToMonthlyUseCase
 import com.edu.feature.accounts.data.repository.AccountRepositoryImpl
 import com.edu.feature.accounts.data.repository.BalanceRepositoryImpl
 import com.edu.feature.accounts.data.repository.CardRepositoryImpl
@@ -176,6 +193,19 @@ val appModule = module {
     single<DirectDebitRepository> { DirectDebitRepositoryImpl(api = get(), directDebitDao = get(), syncStatus = get()) }
     single<StandingOrderRepository> { StandingOrderRepositoryImpl(api = get(), standingOrderDao = get(), syncStatus = get()) }
 
+    // Phase 6 — analytics (feature:analytics:data), built on the repositories above. A single,
+    // so the 6-month history is fetched once and reused while switching month.
+    single<AnalyticsRepository> {
+        AnalyticsRepositoryImpl(
+            accountRepository = get(),
+            transactionRepository = get(),
+            directDebitRepository = get(),
+            standingOrderRepository = get(),
+            syncStatus = get(),
+            clock = get(),
+        )
+    }
+
     // Phase 5 — payments (feature:payments:data). The fake stands in only for debug builds without a backend API key.
     single<PaymentsApi> {
         if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakePaymentsApi>() else get<BackendPaymentsApi>()
@@ -200,13 +230,14 @@ val appModule = module {
 
     // Phase 3 — shared (core:domain)
     factory { GetCardUtilisationUseCase() }
+    factory { GetNextPaymentDateUseCase() }
     factory { GetAccountsWithBalancesUseCase(accountRepository = get(), balanceRepository = get()) }
     factory { GetCardSummariesUseCase(cardRepository = get(), getCardUtilisation = get()) }
 
     // Phase 3 — dashboard (feature:dashboard:domain)
     factory { GetGreetingUseCase(clock = get()) }
     factory { GetPaydayUseCase(clock = get()) }
-    factory { GetUpcomingPaymentsUseCase(clock = get()) }
+    factory { GetUpcomingPaymentsUseCase(clock = get(), getNextPaymentDate = get()) }
     factory { GetSafeToSpendUseCase(clock = get()) }
     factory { GetMonthlyCashFlowUseCase(clock = get()) }
     factory { GetPendingSummaryUseCase() }
@@ -301,6 +332,36 @@ val appModule = module {
     factory { GetRecentPayeesUseCase(transactionRepository = get(), savedPayeeRepository = get(), clock = get()) }
     factory { SubmitPaymentUseCase(userInfoRepository = get(), paymentsRepository = get()) }
     factory { ObservePaymentStatusUseCase(paymentsRepository = get()) }
+
+    // Phase 6 — analytics and bills (feature:analytics:domain)
+    factory { GetAnalyticsMonthsUseCase() }
+    factory { GetMonthTotalsUseCase(clock = get()) }
+    factory { GetSavingsUseCase() }
+    factory { GetCashFlowBarsUseCase() }
+    factory { GetSpendingChangeUseCase() }
+    factory { GetCategoryBreakdownUseCase(clock = get()) }
+    factory { GetCategoryInsightUseCase() }
+    factory { GetSpendingPaceUseCase(clock = get()) }
+    factory { GetMonthlyTrendUseCase(getMonthTotals = get()) }
+    factory { GetBillsVsEverydayUseCase(clock = get()) }
+    factory { GetTopMerchantsUseCase(clock = get()) }
+    factory {
+        GetAnalyticsReportUseCase(
+            getMonths = get(),
+            getMonthTotals = get(),
+            getSavings = get(),
+            getCashFlowBars = get(),
+            getSpendingChange = get(),
+            getCategoryBreakdown = get(),
+            getCategoryInsight = get(),
+            getSpendingPace = get(),
+            getMonthlyTrend = get(),
+            getBillsVsEveryday = get(),
+            getTopMerchants = get(),
+        )
+    }
+    factory { NormaliseToMonthlyUseCase() }
+    factory { GetBillsOverviewUseCase(normaliseToMonthly = get(), getNextPaymentDate = get(), clock = get()) }
 
     // --- :app screens ---------------------------------------------------------
     factory { SplashUiState() }

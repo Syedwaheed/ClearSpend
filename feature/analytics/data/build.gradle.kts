@@ -19,4 +19,7 @@ dependencies {
     implementation(projects.core.network)
 
     implementation(projects.feature.analytics.domain)
+
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
 }

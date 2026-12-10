@@ -43,4 +43,19 @@ class AmountFormatterImplTest {
     fun `formatSigned prefixes zero with plus`() {
         assertEquals("+£0.00", formatter.formatSigned(BigDecimal.ZERO))
     }
+
+    @Test
+    fun `formatSignedWhole rounds to whole pounds with a plus`() {
+        assertEquals("+£603", formatter.formatSignedWhole(BigDecimal("603.19")))
+    }
+
+    @Test
+    fun `formatSignedWhole keeps minus and thousands separator`() {
+        assertEquals("-£1,251", formatter.formatSignedWhole(BigDecimal("-1250.50")))
+    }
+
+    @Test
+    fun `formatSignedWhole never renders minus zero`() {
+        assertEquals("+£0", formatter.formatSignedWhole(BigDecimal("-0.40")))
+    }
 }
