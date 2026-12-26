@@ -150,6 +150,8 @@ class KoinGraphTest {
                 dashboardDataModule,
                 dashboardPresentationModule,
                 accountsPresentationModule,
+                // The dashboard reads the wallet, which lives in the payments data module.
+                paymentsDataModule,
                 module {
                     single<SecureDataStorage> { mockk(relaxed = true) }
                     single<UserPreferencesStorage> { mockk(relaxed = true) }

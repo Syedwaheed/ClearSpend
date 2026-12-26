@@ -23,6 +23,8 @@
     <string name="balance_card_total_available">Total Available Balance</string>
     <string name="balance_card_current">Current Balance: %1$s</string>
     <string name="balance_card_overdraft">Overdraft: %1$s available</string>
+    <string name="wallet_card_title">Wallet Balance</string>
+    <string name="wallet_card_current">Current: %1$s</string>
     <string name="balance_card_updated">Updated %1$s</string>
     <string name="account_card_sort_code">Sort code: %1$s</string>
 

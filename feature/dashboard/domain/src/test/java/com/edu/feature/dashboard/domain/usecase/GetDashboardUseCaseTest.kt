@@ -9,6 +9,8 @@ import com.edu.core.domain.repository.DirectDebitRepository
 import com.edu.core.domain.repository.StandingOrderRepository
 import com.edu.core.domain.repository.TransactionRepository
 import com.edu.core.domain.repository.UserInfoRepository
+import com.edu.core.domain.repository.WalletRepository
+import com.edu.core.domain.model.Wallet
 import com.edu.core.domain.storage.SyncStatusStorage
 import com.edu.core.domain.usecase.GetAccountsWithBalancesUseCase
 import com.edu.core.domain.usecase.GetCardSummariesUseCase
@@ -42,6 +44,7 @@ class GetDashboardUseCaseTest {
     private val standingOrderRepository: StandingOrderRepository = mockk()
     private val userInfoRepository: UserInfoRepository = mockk()
     private val syncStatus: SyncStatusStorage = mockk()
+    private val walletRepository: WalletRepository = mockk()
 
     private val useCase = GetDashboardUseCase(
         getAccountsWithBalances = GetAccountsWithBalancesUseCase(accountRepository, balanceRepository),
@@ -50,6 +53,7 @@ class GetDashboardUseCaseTest {
         directDebitRepository = directDebitRepository,
         standingOrderRepository = standingOrderRepository,
         userInfoRepository = userInfoRepository,
+        walletRepository = walletRepository,
         syncStatus = syncStatus,
         getGreeting = GetGreetingUseCase(CLOCK),
         getPayday = GetPaydayUseCase(CLOCK),
@@ -78,6 +82,7 @@ class GetDashboardUseCaseTest {
         coEvery { cardRepository.getCards() } returns Result.Success(emptyList())
         coEvery { userInfoRepository.getUserInfo() } returns Result.Success(UserInfo("Waheed Shah"))
         coEvery { syncStatus.getOfflineSince() } returns null
+        coEvery { walletRepository.getWallet() } returns Result.Success(Wallet("w1", BigDecimal("1029.00"), BigDecimal("1031.00")))
     }
 
     private suspend fun dashboard() = (useCase() as Result.Success).data
@@ -97,6 +102,25 @@ class GetDashboardUseCaseTest {
         dashboard()
 
         coVerify { transactionRepository.getTransactions("cur", TODAY.minusDays(90), TODAY) }
+    }
+
+    @Test
+    fun `Should include the wallet balance`() = runTest {
+        assertEquals(BigDecimal("1029.00"), dashboard().wallet?.available)
+    }
+
+    @Test
+    fun `Should still load with no wallet When the wallet fails`() = runTest {
+        coEvery { walletRepository.getWallet() } returns Result.Error(DataError.NetworkError.SERVER_ERROR)
+
+        assertNull(dashboard().wallet)
+    }
+
+    @Test
+    fun `Should not sign the user out When the wallet is rejected`() = runTest {
+        coEvery { walletRepository.getWallet() } returns Result.Error(DataError.NetworkError.UNAUTHORIZED)
+
+        assertTrue(useCase() is Result.Success)
     }
 
     @Test

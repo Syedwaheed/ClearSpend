@@ -9,6 +9,8 @@ import com.edu.core.presentation.ui.formatter.IbanFormatterImpl
 import com.edu.core.presentation.ui.mapper.AccountUiMapper
 import com.edu.core.presentation.ui.mapper.AccountUiMapperImpl
 import com.edu.core.presentation.ui.mapper.BalanceUiMapper
+import com.edu.core.presentation.ui.mapper.WalletUiMapper
+import com.edu.core.presentation.ui.mapper.WalletUiMapperImpl
 import com.edu.core.presentation.ui.mapper.BalanceUiMapperImpl
 import com.edu.core.presentation.ui.mapper.CardSummaryUiMapper
 import com.edu.core.presentation.ui.mapper.CardSummaryUiMapperImpl
@@ -27,6 +29,7 @@ val coreUiModule = module {
 
     factory<AccountUiMapper> { AccountUiMapperImpl(get()) }
     factory<BalanceUiMapper> { BalanceUiMapperImpl(get(), get()) }
+    factory<WalletUiMapper> { WalletUiMapperImpl(get()) }
     factory<TransactionUiMapper> { TransactionUiMapperImpl(get(), get()) }
     factory<CardSummaryUiMapper> { CardSummaryUiMapperImpl(get(), get()) }
     factory<SyncTimeUiMapper> { SyncTimeUiMapperImpl(get()) }
