@@ -164,11 +164,7 @@ class SendMoneyViewModel(
         SendMoneyAction.ApproveClicked -> approve()
 
         is SendMoneyAction.AuthorisationFinished -> authorisationFinished(action.outcome)
-        SendMoneyAction.CheckAgainClicked -> flow {
-            val paymentId = uiState.value.paymentId ?: return@flow
-            emit(SendMoneyPartialState.PollingResumed)
-            startPolling(paymentId)
-        }
+        SendMoneyAction.CheckAgainClicked -> flow { resumePolling() }
         is SendMoneyAction.StatusReceived -> statusReceived(action.result)
 
         SendMoneyAction.ViewTransactionClicked -> sendEffects(SendMoneyEffect.NavigateToTransactions, SendMoneyEffect.Close)
@@ -527,13 +523,26 @@ class SendMoneyViewModel(
         if (uiState.value.step != SendMoneyStep.AUTHORISING) return@flow
         when (outcome) {
             // Approved: the status keeps moving on its own and polling picks it up.
-            AuthorisationOutcome.COMPLETED -> Unit
+            AuthorisationOutcome.COMPLETED -> resumePolling()
             AuthorisationOutcome.CANCELLED -> {
                 pollJob?.cancel()
                 emitFailure(PaymentFailureKind.CANCELED, stage = STAGE_AUTHORIZING, reason = REASON_CANCELED)
             }
-            AuthorisationOutcome.FAILED -> _effect.send(SendMoneyEffect.ShowMessage(UiText.StringResource(R.string.send_authorisation_failed)))
+            AuthorisationOutcome.FAILED -> {
+                _effect.send(SendMoneyEffect.ShowMessage(UiText.StringResource(R.string.send_authorisation_failed)))
+                resumePolling()
+            }
         }
+    }
+
+    /**
+     * Starts a fresh poll. Needed when the SDK closes: while the app was behind the bank's page its
+     * requests can fail, which ends the earlier poll before the payment reaches a final status.
+     */
+    private suspend fun FlowCollector<SendMoneyPartialState>.resumePolling() {
+        val paymentId = uiState.value.paymentId ?: return
+        emit(SendMoneyPartialState.PollingResumed)
+        startPolling(paymentId)
     }
 
     private fun statusReceived(result: Result<PaymentStatusUpdate, DataError>): Flow<SendMoneyPartialState> = flow {
