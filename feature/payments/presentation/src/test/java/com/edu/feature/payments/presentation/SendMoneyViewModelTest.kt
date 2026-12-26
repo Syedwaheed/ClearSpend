@@ -989,6 +989,34 @@ class SendMoneyViewModelTest {
         assertEquals(SendMoneyStep.SUCCESS, viewModel.uiState.value.step)
     }
 
+    // Polls fail while the app is behind the bank's page, so the SDK closing must restart them.
+    @Test
+    fun `Should poll again When the SDK closes after polling gave up in the background`() = runTest {
+        every { observePaymentStatus("pay_1") } returns flowOf(Result.Error(DataError.NetworkError.NO_INTERNET))
+        val viewModel = createViewModel(States.confirm)
+        advanceUntilIdle()
+        viewModel.onAction(SendMoneyAction.ApproveClicked)
+        advanceUntilIdle()
+        every { observePaymentStatus("pay_1") } returns statuses(update(PaymentStatus.EXECUTED))
+
+        viewModel.onAction(SendMoneyAction.AuthorisationFinished(AuthorisationOutcome.COMPLETED))
+        advanceUntilIdle()
+
+        assertEquals(SendMoneyStep.SUCCESS, viewModel.uiState.value.step)
+    }
+
+    @Test
+    fun `Should poll again When the SDK fails after polling gave up`() = runTest {
+        val viewModel = createViewModel(States.authorising.copy(progress = PaymentProgressUi(isStalled = true)))
+        advanceUntilIdle()
+        every { observePaymentStatus("pay_1") } returns statuses(update(PaymentStatus.EXECUTED))
+
+        viewModel.onAction(SendMoneyAction.AuthorisationFinished(AuthorisationOutcome.FAILED))
+        advanceUntilIdle()
+
+        assertEquals(SendMoneyStep.SUCCESS, viewModel.uiState.value.step)
+    }
+
     @Test
     fun `Should ignore a late status for a cancelled payment`() = runTest {
         val flow = MutableSharedFlow<Result<PaymentStatusUpdate, DataError>>()
