@@ -6,6 +6,8 @@ import com.edu.core.presentation.ui.mapper.BalanceUiMapperImpl
 import com.edu.core.presentation.ui.mapper.CardSummaryUiMapperImpl
 import com.edu.core.presentation.ui.mapper.SyncTimeUiMapperImpl
 import com.edu.core.presentation.ui.mapper.TransactionUiMapperImpl
+import com.edu.core.presentation.ui.mapper.WalletUiMapperImpl
+import com.edu.core.domain.model.Wallet
 import com.edu.feature.dashboard.domain.model.Payday
 import com.edu.feature.dashboard.domain.model.PendingSummary
 import com.edu.feature.dashboard.domain.model.SafeToSpend
@@ -25,6 +27,7 @@ class DashboardContentUiMapperImplTest {
         headerMapper = DashboardHeaderUiMapperImpl(dateFormatter),
         accountMapper = AccountUiMapperImpl(IbanFormatterImpl()),
         balanceMapper = BalanceUiMapperImpl(amountFormatter, dateFormatter),
+        walletMapper = WalletUiMapperImpl(amountFormatter),
         safeToSpendMapper = SafeToSpendUiMapperImpl(amountFormatter),
         cashFlowMapper = CashFlowUiMapperImpl(amountFormatter, dateFormatter),
         pendingMapper = PendingUiMapperImpl(amountFormatter),
@@ -57,5 +60,17 @@ class DashboardContentUiMapperImplTest {
     @Test
     fun `map pairs each account with its balance`() {
         assertEquals("£1.00", mapper.map(dashboard()).accounts.single().balance?.formattedAvailable)
+    }
+
+    @Test
+    fun `map shows the wallet balance When the wallet loaded`() {
+        val wallet = Wallet("w1", BigDecimal("1029.00"), BigDecimal("1031.00"))
+
+        assertEquals("£1,029.00", mapper.map(dashboard().copy(wallet = wallet)).wallet?.formattedAvailable)
+    }
+
+    @Test
+    fun `map has no wallet When the wallet did not load`() {
+        assertNull(mapper.map(dashboard()).wallet)
     }
 }

@@ -5,6 +5,7 @@ import com.edu.core.presentation.ui.model.AccountUi
 import com.edu.core.presentation.ui.model.BalanceUi
 import com.edu.core.presentation.ui.model.CardSummaryUi
 import com.edu.core.presentation.ui.model.TransactionUi
+import com.edu.core.presentation.ui.model.WalletUi
 import kotlinx.parcelize.Parcelize
 
 enum class GreetingPeriodUi { MORNING, AFTERNOON, EVENING }
@@ -84,6 +85,8 @@ data class CategorySpendUi(
 data class DashboardContentUi(
     val header: DashboardHeaderUi,
     val balance: BalanceUi? = null,
+    /** Hero card when the wallet loaded; [balance] (the bank) is the fallback. */
+    val wallet: WalletUi? = null,
     val accounts: List<DashboardAccountUi> = emptyList(),
     val safeToSpend: SafeToSpendUi? = null,
     val cashFlow: CashFlowUi? = null,

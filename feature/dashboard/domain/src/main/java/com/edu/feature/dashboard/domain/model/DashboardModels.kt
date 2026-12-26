@@ -5,6 +5,7 @@ import com.edu.core.domain.model.AccountWithBalance
 import com.edu.core.domain.model.Balance
 import com.edu.core.domain.model.CardSummary
 import com.edu.core.domain.model.Transaction
+import com.edu.core.domain.model.Wallet
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -93,4 +94,6 @@ data class Dashboard(
     val recentTransactions: List<Transaction>,
     /** Last sync time when (some of) this came from the offline cache. */
     val offlineSince: Instant?,
+    /** The ClearSpend wallet; null when it could not be loaded (Home then shows the bank balance). */
+    val wallet: Wallet? = null,
 )

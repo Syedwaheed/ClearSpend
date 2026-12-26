@@ -6,11 +6,13 @@ import com.edu.core.domain.model.DirectDebit
 import com.edu.core.domain.model.StandingOrder
 import com.edu.core.domain.model.Transaction
 import com.edu.core.domain.model.UserInfo
+import com.edu.core.domain.model.Wallet
 import com.edu.core.domain.model.primaryAccount
 import com.edu.core.domain.repository.DirectDebitRepository
 import com.edu.core.domain.repository.StandingOrderRepository
 import com.edu.core.domain.repository.TransactionRepository
 import com.edu.core.domain.repository.UserInfoRepository
+import com.edu.core.domain.repository.WalletRepository
 import com.edu.core.domain.storage.SyncStatusStorage
 import com.edu.core.domain.usecase.GetAccountsWithBalancesUseCase
 import com.edu.core.domain.usecase.GetCardSummariesUseCase
@@ -31,9 +33,11 @@ import java.time.LocalDate
  * single-purpose use cases. Returns one [Dashboard] so the ViewModel emits a
  * single result through its sequential MVI queue.
  *
+ * The wallet loads alongside, from the ClearSpend backend.
+ *
  * Failure policy: accounts failing fails the screen; a 401 anywhere fails with
  * UNAUTHORIZED (→ Connect Bank); any other secondary call failing just leaves
- * its section empty.
+ * its section empty (the wallet included).
  */
 class GetDashboardUseCase(
     private val getAccountsWithBalances: GetAccountsWithBalancesUseCase,
@@ -42,6 +46,7 @@ class GetDashboardUseCase(
     private val directDebitRepository: DirectDebitRepository,
     private val standingOrderRepository: StandingOrderRepository,
     private val userInfoRepository: UserInfoRepository,
+    private val walletRepository: WalletRepository,
     private val syncStatus: SyncStatusStorage,
     private val getGreeting: GetGreetingUseCase,
     private val getPayday: GetPaydayUseCase,
@@ -59,12 +64,14 @@ class GetDashboardUseCase(
         val accountsDeferred = async { getAccountsWithBalances() }
         val cardsDeferred = async { getCardSummaries() }
         val userInfoDeferred = async { userInfoRepository.getUserInfo() }
+        val walletDeferred = async { walletRepository.getWallet() }
 
         val accounts = when (val result = accountsDeferred.await()) {
             is Result.Success -> result.data
             is Result.Error -> {
                 cardsDeferred.cancel()
                 userInfoDeferred.cancel()
+                walletDeferred.cancel()
                 return@coroutineScope result
             }
         }
@@ -83,6 +90,8 @@ class GetDashboardUseCase(
         val standingOrdersResult = standingOrdersDeferred.await()
         val cardsResult = cardsDeferred.await()
         val userInfoResult = userInfoDeferred.await()
+        // The wallet is the ClearSpend backend, not the bank: its failure never signs the user out.
+        val wallet: Wallet? = walletDeferred.await().dataOrNull()
 
         val secondary = listOf(transactionsResult, pendingResult, directDebitsResult, standingOrdersResult, cardsResult, userInfoResult)
         if (secondary.any { it is Result.Error && it.error == DataError.NetworkError.UNAUTHORIZED }) {
@@ -116,6 +125,7 @@ class GetDashboardUseCase(
                 card = cards.firstOrNull(),
                 recentTransactions = transactions?.let { getRecentTransactions(it) }.orEmpty(),
                 offlineSince = syncStatus.getOfflineSince(),
+                wallet = wallet,
             ),
         )
     } }

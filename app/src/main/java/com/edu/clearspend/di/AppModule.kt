@@ -301,6 +301,7 @@ val appModule = module {
             directDebitRepository = get(),
             standingOrderRepository = get(),
             userInfoRepository = get(),
+            walletRepository = get(),
             syncStatus = get(),
             getGreeting = get(),
             getPayday = get(),
