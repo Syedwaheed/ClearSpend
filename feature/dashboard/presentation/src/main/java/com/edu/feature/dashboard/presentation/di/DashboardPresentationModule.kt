@@ -37,6 +37,7 @@ val dashboardPresentationModule = module {
             headerMapper = get(),
             accountMapper = get(),
             balanceMapper = get(),
+            walletMapper = get(),
             safeToSpendMapper = get(),
             cashFlowMapper = get(),
             pendingMapper = get(),

@@ -80,6 +80,7 @@ import com.edu.core.presentation.designsystem.SurfaceVariant
 import com.edu.core.presentation.designsystem.Warning
 import com.edu.core.presentation.ui.AccountCard
 import com.edu.core.presentation.ui.BalanceCard
+import com.edu.core.presentation.ui.WalletCard
 import com.edu.core.presentation.ui.EmptyStateScreen
 import com.edu.core.presentation.ui.ErrorScreen
 import com.edu.core.presentation.ui.ObserveAsEvent
@@ -366,7 +367,9 @@ private fun Header(
         Spacer(Modifier.height(4.dp))
         Text(header.formattedDate, color = OnNavy.copy(alpha = 0.45f), fontSize = 12.sp)
         Spacer(Modifier.height(18.dp))
-        if (content.balance != null) {
+        if (content.wallet != null) {
+            WalletCard(wallet = content.wallet)
+        } else if (content.balance != null) {
             BalanceCard(balance = content.balance)
         } else {
             Text(stringResource(R.string.home_balance_unavailable), color = OnNavy.copy(alpha = 0.6f), fontSize = 13.sp)
