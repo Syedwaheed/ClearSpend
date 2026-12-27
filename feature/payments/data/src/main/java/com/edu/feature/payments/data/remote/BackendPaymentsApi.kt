@@ -51,15 +51,6 @@ class BackendPaymentsApi(
 
     private fun authHeaders(): Map<String, String> = mapOf(API_KEY_HEADER to config.apiKey)
 
-    /**
-     * 401 here means the backend rejected our API key, NOT that the user's bank
-     * consent expired, so it must not be UNAUTHORIZED (which sends the user back
-     * to Connect Bank). Other statuses use the shared mapping: 404 → NOT_FOUND,
-     * 502/5xx → SERVER_ERROR, 400 → UNKNOWN unless its body names a payee field.
-     */
-    private fun backendStatus(status: Int): DataError.NetworkError? =
-        if (status == 401) DataError.NetworkError.UNKNOWN else null
-
     /** A payee 400 carries `{"error":"Invalid payee name" | "Invalid sort code" | "Invalid account number"}`. */
     private fun backendErrorBody(status: Int, body: String): DataError.NetworkError? {
         if (status != 400) return null

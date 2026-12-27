@@ -108,6 +108,9 @@ import com.edu.feature.payments.data.remote.PaymentsApi
 import com.edu.feature.payments.data.remote.BackendPaymentsApi
 import com.edu.feature.payments.data.repository.NoPaymentSimulator
 import com.edu.feature.payments.data.repository.PaymentsRepositoryImpl
+import com.edu.feature.payments.data.repository.WalletRepositoryImpl
+import com.edu.feature.payments.data.remote.BackendWalletApi
+import com.edu.core.domain.repository.WalletRepository
 import com.edu.feature.payments.data.repository.SavedPayeeRepositoryImpl
 import com.edu.feature.payments.data.repository.UnverifiedConfirmationOfPayee
 import com.edu.feature.payments.domain.repository.ConfirmationOfPayee
@@ -263,6 +266,7 @@ val appModule = module {
         if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakeConfirmationOfPayee>() else get<UnverifiedConfirmationOfPayee>()
     }
     single<PaymentsRepository> { PaymentsRepositoryImpl(api = get(), mapper = get<PaymentMapper>()) }
+    single<WalletRepository> { WalletRepositoryImpl(api = get<BackendWalletApi>(), mapper = get()) }
     single<SavedPayeeRepository> { SavedPayeeRepositoryImpl(dao = get(), clock = get()) }
 
     // --- Use cases (only those with real logic) -----------------------------
@@ -297,6 +301,7 @@ val appModule = module {
             directDebitRepository = get(),
             standingOrderRepository = get(),
             userInfoRepository = get(),
+            walletRepository = get(),
             syncStatus = get(),
             getGreeting = get(),
             getPayday = get(),
