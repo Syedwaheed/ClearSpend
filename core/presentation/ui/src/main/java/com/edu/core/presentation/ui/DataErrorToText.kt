@@ -32,6 +32,9 @@ fun DataError.asUiText(): UiText{
         DataError.NetworkError.INVALID_ACCOUNT_NUMBER -> UiText.StringResource(
             R.string.error_invalid_account_number
         )
+        DataError.NetworkError.INSUFFICIENT_FUNDS -> UiText.StringResource(
+            R.string.error_insufficient_funds
+        )
         DataError.UserError.INCOMPLETE_PROFILE -> UiText.StringResource(
             R.string.error_incomplete_profile
         )

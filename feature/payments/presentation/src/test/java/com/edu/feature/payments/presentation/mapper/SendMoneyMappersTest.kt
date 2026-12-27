@@ -197,7 +197,7 @@ class ConfirmationUiMapperImplTest {
     }
 
     @Test
-    fun `Should name the paying bank on the approve button`() = assertEquals("Approve in Monzo", mapper.map(input).approveLabel)
+    fun `Should put the amount on the send button`() = assertEquals("Send £20.00", mapper.map(input).approveLabel)
 
     @Test
     fun `Should name the account the money comes from`() = assertEquals("Transaction Account 1", mapper.map(input).fromAccountName)
@@ -210,20 +210,16 @@ class PaymentProgressUiMapperImplTest {
     private fun states(status: PaymentStatus) = mapper.map(status).steps.map { it.state }
 
     @Test
-    fun `Should show the created step done and approving in progress When authorization is required`() =
+    fun `Should show the payment as processing While it is pending`() =
         assertEquals(
-            listOf(TimelineStepState.DONE, TimelineStepState.CURRENT, TimelineStepState.PENDING, TimelineStepState.PENDING),
-            states(PaymentStatus.AUTHORIZATION_REQUIRED),
+            listOf(TimelineStepState.DONE, TimelineStepState.CURRENT, TimelineStepState.PENDING),
+            states(PaymentStatus.AUTHORIZING),
         )
 
     @Test
-    fun `Should look the same When authorizing`() =
-        assertEquals(states(PaymentStatus.AUTHORIZATION_REQUIRED), states(PaymentStatus.AUTHORIZING))
-
-    @Test
-    fun `Should show the first three done When authorized`() =
+    fun `Should show processing done and sending in progress When authorized`() =
         assertEquals(
-            listOf(TimelineStepState.DONE, TimelineStepState.DONE, TimelineStepState.DONE, TimelineStepState.CURRENT),
+            listOf(TimelineStepState.DONE, TimelineStepState.DONE, TimelineStepState.CURRENT),
             states(PaymentStatus.AUTHORIZED),
         )
 
@@ -231,19 +227,20 @@ class PaymentProgressUiMapperImplTest {
     fun `Should show everything done When executed`() = assertTrue(states(PaymentStatus.EXECUTED).all { it == TimelineStepState.DONE })
 
     @Test
-    fun `Should ask the user to approve in the bank app While authorizing`() =
-        assertEquals("Approving in your bank app", mapper.map(PaymentStatus.AUTHORIZING).title)
+    fun `Should say the payment is processing`() =
+        assertEquals("Processing your payment", mapper.map(PaymentStatus.AUTHORIZING).title)
 
     @Test
-    fun `Should say it was sent over Faster Payments When authorized`() =
-        assertEquals("Sent over Faster Payments", mapper.map(PaymentStatus.AUTHORIZED).title)
-
-    @Test
-    fun `Should print the API status under each step`() =
-        assertEquals(
-            listOf("authorization_required", "authorizing", "authorized", "executed"),
-            mapper.map(PaymentStatus.AUTHORIZING).steps.map { it.code },
+    fun `Should never ask the user to approve anything`() =
+        assertFalse(
+            PaymentStatus.entries.map(mapper::map)
+                .flatMap { ui -> listOf(ui.title, ui.body) + ui.steps.map { it.title } }
+                .any { it.contains("approv", ignoreCase = true) },
         )
+
+    @Test
+    fun `Should print the payout status under each step`() =
+        assertEquals(listOf("pending", "authorized", "executed"), mapper.map(PaymentStatus.AUTHORIZING).steps.map { it.code })
 
     @Test
     fun `Should not be stalled`() = assertFalse(mapper.map(PaymentStatus.AUTHORIZING).isStalled)
@@ -291,6 +288,13 @@ class PaymentFailureUiMapperImplTest {
 
         assertEquals(listOf("Not enough money", "Change amount", SendMoneyStep.AMOUNT), listOf(ui.title, ui.primaryLabel, ui.primaryTarget))
     }
+
+    @Test
+    fun `Should blame the wallet balance for not enough money`() =
+        assertEquals(
+            "Your wallet balance was too low for this payment, so it wasn't sent.",
+            map(PaymentFailureKind.INSUFFICIENT_FUNDS).body,
+        )
 
     @Test
     fun `Should say you cancelled it, in amber, and go back to confirm`() {

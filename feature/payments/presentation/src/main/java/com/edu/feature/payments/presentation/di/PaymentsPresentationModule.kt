@@ -41,7 +41,6 @@ val paymentsPresentationModule = module {
             getPayableAccounts = get(),
             getRecentPayees = get(),
             savedPayeeRepository = get(),
-            balanceRepository = get(),
             sanitiseAmountInput = get(),
             validateAmount = get(),
             normaliseSortCode = get(),

@@ -43,9 +43,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,9 +124,18 @@ fun DashboardScreen(
     onNavigateToCard: () -> Unit,
     onNavigateToTransaction: (transactionId: String) -> Unit,
     onNavigateToConnectBank: () -> Unit,
+    /** True while the Send Money sheet is open over Home; closing it refreshes the wallet balance. */
+    isSendMoneyOpen: Boolean = false,
     viewModel: DashboardViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Coming back to Home (another tab, or the Send sheet closing) must not show a stale balance.
+    LaunchedEffect(Unit) { if (state.content != null) viewModel.onAction(DashboardAction.RefreshData) }
+    var wasSendMoneyOpen by remember { mutableStateOf(isSendMoneyOpen) }
+    LaunchedEffect(isSendMoneyOpen) {
+        if (wasSendMoneyOpen && !isSendMoneyOpen) viewModel.onAction(DashboardAction.RefreshData)
+        wasSendMoneyOpen = isSendMoneyOpen
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val comingSoon = stringResource(R.string.home_coming_soon)

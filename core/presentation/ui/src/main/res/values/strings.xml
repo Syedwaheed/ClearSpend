@@ -10,6 +10,7 @@
     <string name="error_invalid_payee_name">The payee name isn\'t valid. Check it and try again.</string>
     <string name="error_invalid_sort_code">The sort code isn\'t valid. It should be 6 digits.</string>
     <string name="error_invalid_account_number">The account number isn\'t valid. It should be 8 digits.</string>
+    <string name="error_insufficient_funds">There isn\'t enough money in your wallet for this payment.</string>
     <string name="error_incomplete_profile">We need your name and email address to make a payment. Please add them to your profile and try again.</string>
     <string name="error_unknown">An unknown error occurred.</string>
 

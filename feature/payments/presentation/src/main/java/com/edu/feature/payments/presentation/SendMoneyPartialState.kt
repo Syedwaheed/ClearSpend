@@ -41,7 +41,7 @@ sealed interface SendMoneyPartialState {
     data class SubmittingChanged(val isSubmitting: Boolean) : SendMoneyPartialState
     data class PaymentCreated(val paymentId: String, val status: String, val progress: PaymentProgressUi) : SendMoneyPartialState
     data class ProgressUpdated(val status: String, val progress: PaymentProgressUi) : SendMoneyPartialState
-    data object PollingStalled : SendMoneyPartialState
+    data class PollingStalled(val timedOut: Boolean) : SendMoneyPartialState
     data object PollingResumed : SendMoneyPartialState
     data class PaymentSucceeded(val status: String, val success: PaymentSuccessUi) : SendMoneyPartialState
     data class PaymentFailed(val failure: PaymentFailureUi) : SendMoneyPartialState

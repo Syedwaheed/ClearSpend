@@ -15,7 +15,7 @@ class PaymentFailureUiMapperImpl : PaymentFailureUiMapper {
             PaymentFailureKind.INSUFFICIENT_FUNDS -> PaymentFailureUi(
                 tone = FailureTone.ERROR,
                 title = "Not enough money",
-                body = "Your bank declined the payment because the balance was too low when it ran.",
+                body = "Your wallet balance was too low for this payment, so it wasn't sent.",
                 stage = stage,
                 reason = reason,
                 primaryLabel = "Change amount",
