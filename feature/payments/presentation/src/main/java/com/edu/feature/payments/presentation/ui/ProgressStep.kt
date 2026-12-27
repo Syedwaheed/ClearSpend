@@ -64,7 +64,12 @@ internal fun ProgressStep(state: SendMoneyUiState, onAction: (SendMoneyAction) -
         }
         if (progress.isStalled) {
             Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.send_check_again_body), color = OnSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(
+                stringResource(if (progress.isSlow) R.string.send_still_processing_body else R.string.send_check_again_body),
+                color = OnSurfaceVariant,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center,
+            )
             Spacer(Modifier.height(8.dp))
             OutlinedPillButton(stringResource(R.string.send_check_again), { onAction(SendMoneyAction.CheckAgainClicked) })
         }

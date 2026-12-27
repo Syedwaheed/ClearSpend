@@ -27,6 +27,11 @@ import com.edu.feature.payments.domain.model.PaymentStatusUpdate
 import com.edu.feature.payments.domain.repository.IdempotencyKeyProvider
 import com.edu.feature.payments.domain.repository.PaymentsRepository
 import com.edu.feature.payments.domain.repository.SavedPayeeRepository
+import com.edu.core.domain.model.Wallet
+import com.edu.core.domain.repository.WalletRepository
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -97,38 +102,54 @@ class GetIdempotencyKeyUseCaseTest {
 
 class GetPayableAccountsUseCaseTest {
 
-    private val accountRepository: AccountRepository = mockk()
-    private val balanceRepository: BalanceRepository = mockk()
-    private val getPayable = GetPayableAccountsUseCase(GetAccountsWithBalancesUseCase(accountRepository, balanceRepository))
+    private val walletRepository: WalletRepository = mockk()
+    private val now = Instant.parse("2026-12-27T09:00:00Z")
+    private val getPayable = GetPayableAccountsUseCase(walletRepository, Clock.fixed(now, ZoneOffset.UTC))
+
+    private fun wallet(available: String = "1029.00", current: String = "1031.00") =
+        Result.Success(Wallet("w1", BigDecimal(available), BigDecimal(current)))
 
     @Test
-    fun `Should keep only TRANSACTION accounts`() = runTest {
-        coEvery { accountRepository.getAccounts() } returns Result.Success(
-            listOf(account("cur"), account("sav", AccountType.SAVINGS), account("biz", AccountType.BUSINESS_TRANSACTION)),
-        )
-        coEvery { balanceRepository.getBalance(any()) } answers { Result.Success(balance(firstArg())) }
+    fun `Should offer the wallet as the only account`() = runTest {
+        coEvery { walletRepository.getWallet() } returns wallet()
 
         val result = getPayable() as Result.Success
 
-        assertEquals(listOf("cur"), result.data.map { it.account.accountId })
+        assertEquals(listOf("w1"), result.data.map { it.account.accountId })
     }
 
     @Test
-    fun `Should drop an account whose balance failed to load`() = runTest {
-        coEvery { accountRepository.getAccounts() } returns Result.Success(listOf(account("a"), account("b")))
-        coEvery { balanceRepository.getBalance("a") } returns Result.Success(balance("a"))
-        coEvery { balanceRepository.getBalance("b") } returns Result.Error(DataError.NetworkError.SERVER_ERROR)
+    fun `Should carry the available balance of the wallet`() = runTest {
+        coEvery { walletRepository.getWallet() } returns wallet(available = "1029.00")
 
         val result = getPayable() as Result.Success
 
-        assertEquals(listOf("a"), result.data.map { it.account.accountId })
+        assertEquals(BigDecimal("1029.00"), result.data.single().balance?.available)
     }
 
     @Test
-    fun `Should pass the error through When accounts fail to load`() = runTest {
-        coEvery { accountRepository.getAccounts() } returns Result.Error(DataError.NetworkError.UNAUTHORIZED)
+    fun `Should allow no overdraft on the wallet`() = runTest {
+        coEvery { walletRepository.getWallet() } returns wallet()
 
-        assertEquals(Result.Error(DataError.NetworkError.UNAUTHORIZED), getPayable())
+        val result = getPayable() as Result.Success
+
+        assertEquals(BigDecimal.ZERO, result.data.single().balance?.overdraft)
+    }
+
+    @Test
+    fun `Should stamp the balance with the current time`() = runTest {
+        coEvery { walletRepository.getWallet() } returns wallet()
+
+        val result = getPayable() as Result.Success
+
+        assertEquals(now, result.data.single().balance?.updateTimestamp)
+    }
+
+    @Test
+    fun `Should pass a wallet error through`() = runTest {
+        coEvery { walletRepository.getWallet() } returns Result.Error(DataError.NetworkError.SERVER_ERROR)
+
+        assertEquals(Result.Error(DataError.NetworkError.SERVER_ERROR), getPayable())
     }
 }
 

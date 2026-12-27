@@ -103,9 +103,10 @@ import com.edu.feature.dashboard.domain.usecase.GetUpcomingPaymentsUseCase
 import com.edu.feature.payments.data.PaymentsConfig
 import com.edu.feature.payments.data.fake.FakeConfirmationOfPayee
 import com.edu.feature.payments.data.fake.FakePaymentsApi
+import com.edu.feature.payments.data.fake.FakeWalletRepository
 import com.edu.feature.payments.data.mapper.PaymentMapper
 import com.edu.feature.payments.data.remote.PaymentsApi
-import com.edu.feature.payments.data.remote.BackendPaymentsApi
+import com.edu.feature.payments.data.remote.BackendPayoutsApi
 import com.edu.feature.payments.data.repository.NoPaymentSimulator
 import com.edu.feature.payments.data.repository.PaymentsRepositoryImpl
 import com.edu.feature.payments.data.repository.WalletRepositoryImpl
@@ -257,7 +258,7 @@ val appModule = module {
 
     // Phase 5 — payments (feature:payments:data). The fake stands in only for debug builds without a backend API key.
     single<PaymentsApi> {
-        if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakePaymentsApi>() else get<BackendPaymentsApi>()
+        if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakePaymentsApi>() else get<BackendPayoutsApi>()
     }
     single<PaymentSimulator> {
         if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakePaymentsApi>() else get<NoPaymentSimulator>()
@@ -266,7 +267,13 @@ val appModule = module {
         if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) get<FakeConfirmationOfPayee>() else get<UnverifiedConfirmationOfPayee>()
     }
     single<PaymentsRepository> { PaymentsRepositoryImpl(api = get(), mapper = get<PaymentMapper>()) }
-    single<WalletRepository> { WalletRepositoryImpl(api = get<BackendWalletApi>(), mapper = get()) }
+    single<WalletRepository> {
+        if (useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)) {
+            get<FakeWalletRepository>()
+        } else {
+            WalletRepositoryImpl(api = get<BackendWalletApi>(), mapper = get())
+        }
+    }
     single<SavedPayeeRepository> { SavedPayeeRepositoryImpl(dao = get(), clock = get()) }
 
     // --- Use cases (only those with real logic) -----------------------------
@@ -379,7 +386,7 @@ val appModule = module {
     factory { MapFailureReasonUseCase() }
     factory { GetIdempotencyKeyUseCase(keyProvider = get()) }
     factory { CheckPayeeUseCase(validatePayeeDetails = get(), confirmationOfPayee = get()) }
-    factory { GetPayableAccountsUseCase(getAccountsWithBalances = get()) }
+    factory { GetPayableAccountsUseCase(walletRepository = get(), clock = get()) }
     factory { GetRecentPayeesUseCase(transactionRepository = get(), savedPayeeRepository = get(), clock = get()) }
     factory {
         SubmitPaymentUseCase(

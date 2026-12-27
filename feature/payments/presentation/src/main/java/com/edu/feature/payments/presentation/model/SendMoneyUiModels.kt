@@ -122,6 +122,8 @@ data class PaymentProgressUi(
     val steps: List<TimelineStepUi> = emptyList(),
     /** Polling gave up; the screen offers "Check again". */
     val isStalled: Boolean = false,
+    /** Polling ran out of time rather than losing the connection. */
+    val isSlow: Boolean = false,
 ) : Parcelable
 
 /** Screen 34. */

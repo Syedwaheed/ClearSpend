@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.edu.core.domain.model.AccountWithBalance
 import com.edu.core.domain.model.Balance
-import com.edu.core.domain.repository.BalanceRepository
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import com.edu.core.domain.util.onError
@@ -80,7 +79,6 @@ class SendMoneyViewModel(
     private val getPayableAccounts: GetPayableAccountsUseCase,
     private val getRecentPayees: GetRecentPayeesUseCase,
     private val savedPayeeRepository: SavedPayeeRepository,
-    private val balanceRepository: BalanceRepository,
     private val sanitiseAmountInput: SanitiseAmountInputUseCase,
     private val validateAmount: ValidateAmountUseCase,
     private val normaliseSortCode: NormaliseSortCodeUseCase,
@@ -260,8 +258,9 @@ class SendMoneyViewModel(
         )
         is SendMoneyPartialState.ProgressUpdated ->
             previousState.copy(paymentStatus = partialState.status, progress = partialState.progress)
-        SendMoneyPartialState.PollingStalled -> previousState.copy(progress = previousState.progress.copy(isStalled = true))
-        SendMoneyPartialState.PollingResumed -> previousState.copy(progress = previousState.progress.copy(isStalled = false))
+        is SendMoneyPartialState.PollingStalled ->
+            previousState.copy(progress = previousState.progress.copy(isStalled = true, isSlow = partialState.timedOut))
+        SendMoneyPartialState.PollingResumed -> previousState.copy(progress = previousState.progress.copy(isStalled = false, isSlow = false))
         is SendMoneyPartialState.PaymentSucceeded -> previousState.copy(
             step = SendMoneyStep.SUCCESS,
             paymentStatus = partialState.status,
@@ -478,10 +477,14 @@ class SendMoneyViewModel(
             }
             .onError { error ->
                 emit(SendMoneyPartialState.SubmittingChanged(false))
-                if (error == DataError.NetworkError.UNAUTHORIZED) {
-                    _effect.send(SendMoneyEffect.NavigateToConnectBank)
-                } else {
-                    _effect.send(SendMoneyEffect.ShowMessage(error.asUiText()))
+                when (error) {
+                    DataError.NetworkError.UNAUTHORIZED -> _effect.send(SendMoneyEffect.NavigateToConnectBank)
+                    // The wallet cannot cover it: nothing was created, and the balance on screen is out of date.
+                    DataError.NetworkError.INSUFFICIENT_FUNDS -> {
+                        emitFailure(PaymentFailureKind.INSUFFICIENT_FUNDS, STAGE_CREATING, REASON_INSUFFICIENT_FUNDS)
+                        emitAll(load())
+                    }
+                    else -> _effect.send(SendMoneyEffect.ShowMessage(error.asUiText()))
                 }
             }
     }
@@ -552,7 +555,7 @@ class SendMoneyViewModel(
                 if (result.error == DataError.NetworkError.UNAUTHORIZED) {
                     _effect.send(SendMoneyEffect.NavigateToConnectBank)
                 } else {
-                    emit(SendMoneyPartialState.PollingStalled)
+                    emit(SendMoneyPartialState.PollingStalled(result.error == DataError.NetworkError.REQUEST_TIMEOUT))
                 }
             }
             is Result.Success -> {
@@ -589,7 +592,9 @@ class SendMoneyViewModel(
         val amount = BigDecimal(state.amountInput)
         // The balance has moved; re-fetch it for the "New balance" row.
         var newBalance: Balance? = null
-        balanceRepository.getBalance(account.accountId).onSuccess { newBalance = it }
+        getPayableAccounts().onSuccess { reloaded ->
+            newBalance = reloaded.firstOrNull { it.account.accountId == account.accountId }?.balance
+        }
         emit(
             SendMoneyPartialState.PaymentSucceeded(
                 status = update.status.raw(),
@@ -625,5 +630,7 @@ class SendMoneyViewModel(
     private companion object {
         const val STAGE_AUTHORIZING = "authorizing"
         const val REASON_CANCELED = "canceled"
+        const val STAGE_CREATING = "creating"
+        const val REASON_INSUFFICIENT_FUNDS = "insufficient_funds"
     }
 }

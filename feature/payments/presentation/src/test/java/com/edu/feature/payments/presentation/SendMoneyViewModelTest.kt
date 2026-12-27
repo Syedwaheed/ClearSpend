@@ -2,7 +2,6 @@ package com.edu.feature.payments.presentation
 
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
-import com.edu.core.domain.repository.BalanceRepository
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import com.edu.core.presentation.ui.asUiText
@@ -57,6 +56,7 @@ import io.mockk.slot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -76,7 +76,6 @@ class SendMoneyViewModelTest {
     private val getPayableAccounts: GetPayableAccountsUseCase = mockk()
     private val getRecentPayees: GetRecentPayeesUseCase = mockk()
     private val savedPayeeRepository: SavedPayeeRepository = mockk(relaxed = true)
-    private val balanceRepository: BalanceRepository = mockk()
     private val confirmationOfPayee: ConfirmationOfPayee = mockk()
     private val submitPayment: SubmitPaymentUseCase = mockk()
     private val observePaymentStatus: ObservePaymentStatusUseCase = mockk()
@@ -92,7 +91,11 @@ class SendMoneyViewModelTest {
         coEvery { confirmationOfPayee.check(any(), any(), any()) } returns PayeeCheck(PayeeCheckStatus.MATCH, "Mr John Smith")
         coEvery { submitPayment(any(), any()) } returns Result.Success(created)
         every { observePaymentStatus("pay_1") } returns flowOf()
-        coEvery { balanceRepository.getBalance("acc-1") } returns Result.Success(accountWithBalance("acc-1", available = "24.01").balance!!)
+        // First load, then the reload after the money has moved.
+        coEvery { getPayableAccounts() } returnsMany listOf(
+            Result.Success(listOf(accountWithBalance("acc-1"))),
+            Result.Success(listOf(accountWithBalance("acc-1", available = "24.01"))),
+        )
     }
 
     private fun createViewModel(
@@ -105,7 +108,6 @@ class SendMoneyViewModelTest {
         getPayableAccounts = getPayableAccounts,
         getRecentPayees = getRecentPayees,
         savedPayeeRepository = savedPayeeRepository,
-        balanceRepository = balanceRepository,
         sanitiseAmountInput = SanitiseAmountInputUseCase(),
         validateAmount = ValidateAmountUseCase(),
         normaliseSortCode = NormaliseSortCodeUseCase(),
@@ -708,6 +710,56 @@ class SendMoneyViewModelTest {
         }
     }
 
+    private fun TestScope.approveWithTooLittleInTheWallet(): SendMoneyViewModel {
+        coEvery { submitPayment(any(), any()) } returns Result.Error(DataError.NetworkError.INSUFFICIENT_FUNDS)
+        val viewModel = createViewModel(States.confirm)
+        advanceUntilIdle()
+        viewModel.onAction(SendMoneyAction.ApproveClicked)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    @Test
+    fun `Should show the not enough money screen When the wallet cannot cover the payment`() = runTest {
+        val viewModel = approveWithTooLittleInTheWallet()
+
+        assertEquals(
+            listOf(SendMoneyStep.FAILURE, "INSUFFICIENT_FUNDS", "insufficient_funds"),
+            viewModel.uiState.value.let { listOf(it.step, it.failure.title, it.failure.reason) },
+        )
+    }
+
+    @Test
+    fun `Should reload the balance When the wallet cannot cover the payment`() = runTest {
+        approveWithTooLittleInTheWallet()
+
+        coVerify(exactly = 2) { getPayableAccounts() }
+    }
+
+    @Test
+    fun `Should say it is taking longer When polling runs out of time`() = runTest {
+        every { observePaymentStatus("pay_1") } returns flowOf(Result.Error(DataError.NetworkError.REQUEST_TIMEOUT))
+        val viewModel = createViewModel(States.confirm)
+        advanceUntilIdle()
+
+        viewModel.onAction(SendMoneyAction.ApproveClicked)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.progress.isSlow)
+    }
+
+    @Test
+    fun `Should not say it is taking longer When the connection drops`() = runTest {
+        every { observePaymentStatus("pay_1") } returns flowOf(Result.Error(DataError.NetworkError.NO_INTERNET))
+        val viewModel = createViewModel(States.confirm)
+        advanceUntilIdle()
+
+        viewModel.onAction(SendMoneyAction.ApproveClicked)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.progress.isSlow)
+    }
+
     @Test
     fun `Should route to Connect Bank When creating the payment is unauthorised`() = runTest {
         coEvery { submitPayment(any(), any()) } returns Result.Error(DataError.NetworkError.UNAUTHORIZED)
@@ -802,7 +854,10 @@ class SendMoneyViewModelTest {
 
     @Test
     fun `Should still show success When the balance cannot be re-fetched`() = runTest {
-        coEvery { balanceRepository.getBalance("acc-1") } returns Result.Error(DataError.NetworkError.NO_INTERNET)
+        coEvery { getPayableAccounts() } returnsMany listOf(
+            Result.Success(listOf(accountWithBalance("acc-1"))),
+            Result.Error(DataError.NetworkError.NO_INTERNET),
+        )
         every { observePaymentStatus("pay_1") } returns statuses(update(PaymentStatus.EXECUTED))
         val viewModel = createViewModel(States.confirm)
         advanceUntilIdle()

@@ -177,6 +177,7 @@ fun ClearSpendNavHost(
                         onNavigateToCard = { backStack.add(Route.Card) },
                         onNavigateToTransaction = { transactionId -> backStack.add(Route.TransactionDetail(transactionId)) },
                         onNavigateToConnectBank = toConnectBank,
+                        isSendMoneyOpen = Route.SendMoney in backStack,
                     )
                 }
                 entry<Route.Accounts> {

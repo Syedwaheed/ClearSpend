@@ -65,7 +65,7 @@ import com.edu.core.domain.repository.NotificationRepository
 import com.edu.core.domain.repository.PaymentStatusLookup
 import com.edu.feature.payments.data.di.paymentsDataModule
 import com.edu.feature.payments.data.fake.FakePaymentsApi
-import com.edu.feature.payments.data.remote.BackendPaymentsApi
+import com.edu.feature.payments.data.remote.BackendPayoutsApi
 import com.edu.feature.payments.data.remote.PaymentsApi
 import com.edu.feature.payments.domain.repository.ConfirmationOfPayee
 import com.edu.feature.payments.domain.repository.PaymentSimulator
@@ -220,7 +220,7 @@ class KoinGraphTest {
         // Which API is bound depends on whether local.properties has BACKEND_API_KEY, so expect
         // whatever the build config selects: the fake without a key, the backend API with one.
         val expectsFake = useFakePayments(BuildConfig.DEBUG, BuildConfig.BACKEND_API_KEY)
-        val expectedApi: PaymentsApi = if (expectsFake) koin.get<FakePaymentsApi>() else koin.get<BackendPaymentsApi>()
+        val expectedApi: PaymentsApi = if (expectsFake) koin.get<FakePaymentsApi>() else koin.get<BackendPayoutsApi>()
         assertSame(expectedApi, koin.get<PaymentsApi>())
         assertEquals(expectsFake, koin.get<PaymentSimulator>().isAvailable)
         assertNotNull(koin.get<ConfirmationOfPayee>())

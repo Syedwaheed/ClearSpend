@@ -19,7 +19,7 @@ class ConfirmationUiMapperImpl(
             accountNumberText = draft.accountNumber,
             referenceText = draft.reference.trim(),
             fromAccountName = account.displayName,
-            approveLabel = "Approve in ${account.provider.displayName}",
+            approveLabel = "Send ${amountFormatter.format(draft.amount)}",
         )
     }
 }
