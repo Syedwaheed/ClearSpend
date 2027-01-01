@@ -21,6 +21,9 @@ sealed interface DataError: Error{
 
         /** Payments backend 400 "Invalid account number". */
         INVALID_ACCOUNT_NUMBER,
+
+        /** Payouts backend 422 "Insufficient wallet balance". */
+        INSUFFICIENT_FUNDS,
     }
 
     /** The user's own profile is not good enough to continue (nothing was sent anywhere). */

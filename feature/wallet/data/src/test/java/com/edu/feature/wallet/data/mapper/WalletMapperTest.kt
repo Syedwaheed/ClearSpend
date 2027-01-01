@@ -1,8 +1,8 @@
-package com.edu.feature.payments.data.mapper
+package com.edu.feature.wallet.data.mapper
 
 import com.edu.core.domain.model.WalletTransactionDirection
-import com.edu.feature.payments.data.remote.dto.WalletDto
-import com.edu.feature.payments.data.remote.dto.WalletTransactionDto
+import com.edu.feature.wallet.data.remote.dto.WalletDto
+import com.edu.feature.wallet.data.remote.dto.WalletTransactionDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

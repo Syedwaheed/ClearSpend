@@ -1,4 +1,4 @@
-package com.edu.feature.payments.data.repository
+package com.edu.feature.wallet.data.repository
 
 import com.edu.core.domain.model.Wallet
 import com.edu.core.domain.model.WalletTransaction
@@ -6,8 +6,8 @@ import com.edu.core.domain.repository.WalletRepository
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
 import com.edu.core.domain.util.map
-import com.edu.feature.payments.data.mapper.WalletMapper
-import com.edu.feature.payments.data.remote.WalletApi
+import com.edu.feature.wallet.data.mapper.WalletMapper
+import com.edu.feature.wallet.data.remote.WalletApi
 import java.time.Instant
 
 class WalletRepositoryImpl(

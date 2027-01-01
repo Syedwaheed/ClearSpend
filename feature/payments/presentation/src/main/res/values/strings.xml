@@ -34,10 +34,11 @@
     <string name="send_fee_value">Free</string>
     <string name="send_arrives">Arrives</string>
     <string name="send_arrives_value">Usually within seconds</string>
-    <string name="send_approval_note">You\'ll approve this in your banking app. We never see your login, and retrying can\'t send the payment twice.</string>
+    <string name="send_approval_note">This is sent straight from your ClearSpend wallet. Retrying can\'t send the payment twice.</string>
     <string name="send_cancel">Cancel</string>
     <string name="send_sending">Sending…</string>
     <string name="send_check_again_body">We lost touch with the payment. It may still go through.</string>
+    <string name="send_still_processing_body">This is taking longer than usual. It may still go through.</string>
     <string name="send_check_again">Check again</string>
     <string name="send_status">Status</string>
     <string name="send_new_balance">New balance</string>

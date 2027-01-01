@@ -1,10 +1,10 @@
-package com.edu.feature.payments.data.mapper
+package com.edu.feature.wallet.data.mapper
 
 import com.edu.core.domain.model.Wallet
 import com.edu.core.domain.model.WalletTransaction
 import com.edu.core.domain.model.WalletTransactionDirection
-import com.edu.feature.payments.data.remote.dto.WalletDto
-import com.edu.feature.payments.data.remote.dto.WalletTransactionDto
+import com.edu.feature.wallet.data.remote.dto.WalletDto
+import com.edu.feature.wallet.data.remote.dto.WalletTransactionDto
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.format.DateTimeParseException
