@@ -47,7 +47,7 @@ modules.
 
 ## 2. Module Structure
 
-25 Gradle modules total (`app` + 24 library modules).
+28 Gradle modules total (`app` + 27 library modules).
 
 :app
 Composition root, Activity, DI wiring (Koin),
@@ -102,6 +102,15 @@ account cards, recent transactions
 :feature:payments:presentation
 Send money flow via the ClearSpend payments backend
 (wraps TrueLayer Payments v3), 6-step payment journey
+
+:feature:wallet:domain
+:feature:wallet:data
+:feature:wallet:presentation
+ClearSpend wallet (merchant account) balance and ledger
+from the backend, in :data. The model and repository
+interface live in :core:domain because Home and Send Money
+both use them. :domain and :presentation are empty until
+the wallet transactions screen is built
 
 :feature:accounts:domain
 :feature:accounts:data

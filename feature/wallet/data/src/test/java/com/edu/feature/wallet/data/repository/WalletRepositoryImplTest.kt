@@ -1,13 +1,13 @@
-package com.edu.feature.payments.data.repository
+package com.edu.feature.wallet.data.repository
 
 import com.edu.core.domain.model.WalletTransactionDirection
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
-import com.edu.feature.payments.data.mapper.WalletMapper
-import com.edu.feature.payments.data.remote.WalletApi
-import com.edu.feature.payments.data.remote.dto.WalletDto
-import com.edu.feature.payments.data.remote.dto.WalletTransactionDto
-import com.edu.feature.payments.data.remote.dto.WalletTransactionsDto
+import com.edu.feature.wallet.data.mapper.WalletMapper
+import com.edu.feature.wallet.data.remote.WalletApi
+import com.edu.feature.wallet.data.remote.dto.WalletDto
+import com.edu.feature.wallet.data.remote.dto.WalletTransactionDto
+import com.edu.feature.wallet.data.remote.dto.WalletTransactionsDto
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test

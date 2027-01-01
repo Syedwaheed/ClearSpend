@@ -1,4 +1,4 @@
-package com.edu.feature.payments.data.fake
+package com.edu.feature.wallet.data.fake
 
 import com.edu.core.domain.util.Result
 import kotlinx.coroutines.test.runTest

@@ -1,9 +1,9 @@
-package com.edu.feature.payments.data.remote
+package com.edu.feature.wallet.data.remote
 
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
-import com.edu.feature.payments.data.remote.dto.WalletDto
-import com.edu.feature.payments.data.remote.dto.WalletTransactionsDto
+import com.edu.feature.wallet.data.remote.dto.WalletDto
+import com.edu.feature.wallet.data.remote.dto.WalletTransactionsDto
 
 /** The wallet seam: reads the merchant account balance and ledger from the ClearSpend backend. */
 interface WalletApi {

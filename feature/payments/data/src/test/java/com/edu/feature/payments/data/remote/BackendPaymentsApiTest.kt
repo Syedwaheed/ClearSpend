@@ -2,8 +2,8 @@ package com.edu.feature.payments.data.remote
 
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
+import com.edu.core.network.backend.BackendConfig
 import com.edu.core.network.buildUnauthenticatedHttpClient
-import com.edu.feature.payments.data.PaymentsConfig
 import com.edu.feature.payments.data.remote.dto.BeneficiaryDto
 import com.edu.feature.payments.data.remote.dto.CreatePaymentRequestDto
 import com.edu.feature.payments.data.remote.dto.PaymentUserDto
@@ -36,7 +36,7 @@ class BackendPaymentsApiTest {
             respond(body, status, headersOf(HttpHeaders.ContentType, contentType))
         }
         val client = buildUnauthenticatedHttpClient("https://backend.test/", engine)
-        return BackendPaymentsApi(client, PaymentsConfig("https://backend.test", "test-key"))
+        return BackendPaymentsApi(client, BackendConfig("https://backend.test", "test-key"))
     }
 
     private val request = CreatePaymentRequestDto(

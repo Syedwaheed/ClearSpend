@@ -6,10 +6,10 @@ import com.edu.clearspend.di.useFakePayments
 import com.edu.core.database.di.databaseModule
 import com.edu.core.network.di.networkModule
 import com.edu.core.presentation.ui.di.coreUiModule
-import com.edu.feature.auth.data.di.authDataModule
 import com.edu.feature.accounts.data.di.accountsDataModule
 import com.edu.feature.accounts.presentation.di.accountsPresentationModule
 import com.edu.feature.analytics.presentation.di.analyticsPresentationModule
+import com.edu.feature.auth.data.di.authDataModule
 import com.edu.feature.auth.presentation.di.authPresentationModule
 import com.edu.feature.dashboard.data.di.dashboardDataModule
 import com.edu.feature.dashboard.presentation.di.dashboardPresentationModule
@@ -19,12 +19,13 @@ import com.edu.feature.payments.presentation.di.paymentsPresentationModule
 import com.edu.feature.payments.presentation.sdk.TrueLayerPaymentsSdk
 import com.edu.feature.transactions.data.di.transactionsDataModule
 import com.edu.feature.transactions.presentation.di.transactionsPresentationModule
-import org.koin.android.ext.koin.androidContext
-import org.koin.androidx.workmanager.koin.workManagerFactory
+import com.edu.feature.wallet.data.di.walletDataModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.workmanager.koin.workManagerFactory
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import timber.log.Timber
@@ -50,6 +51,7 @@ class ClearSpendApp : Application() {
                 accountsPresentationModule,
                 transactionsPresentationModule,
                 paymentsDataModule,
+                walletDataModule,
                 paymentsPresentationModule,
                 analyticsPresentationModule,
             )

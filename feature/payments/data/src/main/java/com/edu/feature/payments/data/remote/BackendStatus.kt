@@ -7,14 +7,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 401 from the ClearSpend backend means it rejected our API key, NOT that the user's bank
- * consent expired, so it must not be UNAUTHORIZED (which sends the user back to Connect Bank).
- * Other statuses use the shared mapping in core:network.
- */
-internal fun backendStatus(status: Int): DataError.NetworkError? =
-    if (status == 401) DataError.NetworkError.UNKNOWN else null
-
-/**
  * A backend 400 names the bad payee field as `{"error":"Invalid payee name" | "Invalid sort code" |
  * "Invalid account number"}`; a payout the wallet cannot cover is a 422 `{"error":"Insufficient wallet balance"}`.
  */
