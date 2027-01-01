@@ -1,4 +1,4 @@
-package com.edu.feature.payments.data.remote.dto
+package com.edu.feature.wallet.data.remote.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

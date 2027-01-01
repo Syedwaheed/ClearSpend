@@ -1,9 +1,9 @@
-package com.edu.feature.payments.data.remote
+package com.edu.feature.wallet.data.remote
 
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
+import com.edu.core.network.backend.BackendConfig
 import com.edu.core.network.buildUnauthenticatedHttpClient
-import com.edu.feature.payments.data.PaymentsConfig
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -25,7 +25,7 @@ class BackendWalletApiTest {
             respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val client = buildUnauthenticatedHttpClient("https://backend.test/", engine)
-        return BackendWalletApi(client, PaymentsConfig("https://backend.test", "test-key"))
+        return BackendWalletApi(client, BackendConfig("https://backend.test", "test-key"))
     }
 
     private val wallet = """{"id":"w1","currency":"GBP","available_balance_in_minor":102900,"current_balance_in_minor":103100}"""

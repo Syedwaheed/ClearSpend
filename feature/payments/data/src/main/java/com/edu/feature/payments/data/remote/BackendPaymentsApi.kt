@@ -2,9 +2,10 @@ package com.edu.feature.payments.data.remote
 
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
+import com.edu.core.network.backend.BackendConfig
+import com.edu.core.network.backend.backendStatus
 import com.edu.core.network.ktorclient.get
 import com.edu.core.network.ktorclient.post
-import com.edu.feature.payments.data.PaymentsConfig
 import com.edu.feature.payments.data.remote.dto.CreatePaymentRequestDto
 import com.edu.feature.payments.data.remote.dto.CreatePaymentResponseDto
 import com.edu.feature.payments.data.remote.dto.PaymentDto
@@ -20,7 +21,7 @@ import io.ktor.client.HttpClient
  */
 class BackendPaymentsApi(
     private val client: HttpClient,
-    private val config: PaymentsConfig,
+    private val config: BackendConfig,
 ) : PaymentsApi {
 
     override val requiresExternalAuthorisation: Boolean = true

@@ -106,6 +106,7 @@ dependencies {
     implementation(projects.feature.payments.data)
     implementation(projects.feature.payments.domain)
     implementation(projects.feature.payments.presentation)
+    implementation(projects.feature.wallet.data)
 
     implementation(projects.feature.transactions.data)
     implementation(projects.feature.transactions.domain)

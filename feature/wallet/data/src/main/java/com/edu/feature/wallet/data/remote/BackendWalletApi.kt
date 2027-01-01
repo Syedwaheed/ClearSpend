@@ -1,17 +1,18 @@
-package com.edu.feature.payments.data.remote
+package com.edu.feature.wallet.data.remote
 
 import com.edu.core.domain.util.DataError
 import com.edu.core.domain.util.Result
+import com.edu.core.network.backend.BackendConfig
+import com.edu.core.network.backend.backendStatus
 import com.edu.core.network.ktorclient.get
-import com.edu.feature.payments.data.PaymentsConfig
-import com.edu.feature.payments.data.remote.dto.WalletDto
-import com.edu.feature.payments.data.remote.dto.WalletTransactionsDto
+import com.edu.feature.wallet.data.remote.dto.WalletDto
+import com.edu.feature.wallet.data.remote.dto.WalletTransactionsDto
 import io.ktor.client.HttpClient
 
 /** [WalletApi] for the ClearSpend backend: `GET /wallet` and `GET /wallet/transactions`, both with `X-API-Key`. */
 class BackendWalletApi(
     private val client: HttpClient,
-    private val config: PaymentsConfig,
+    private val config: BackendConfig,
 ) : WalletApi {
 
     override suspend fun getWallet(): Result<WalletDto, DataError.NetworkError> = client.get(
